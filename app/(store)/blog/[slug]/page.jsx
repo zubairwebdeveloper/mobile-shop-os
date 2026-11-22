@@ -1,24 +1,22 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { PageSkeleton } from "@/components/shared/page-skeleton";
 import { ArrowLeft, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/page-header";
 import { formatDate } from "@/lib/utils/format";
-import { getPost, getPosts } from "@/services/catalog";
-
-export function generateStaticParams() {
-  return getPosts().map((p) => ({ slug: p.slug }));
-}
+import { getSitePost } from "@/services/server/content";
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const post = getPost(slug);
+  const post = await getSitePost(slug);
   return post ? { title: post.title, description: post.excerpt } : {};
 }
 
-export default async function BlogPostPage({ params }) {
+async function BlogPostContent({ params }) {
   const { slug } = await params;
-  const post = getPost(slug);
+  const post = await getSitePost(slug);
   if (!post) notFound();
 
   return (
@@ -44,5 +42,14 @@ export default async function BlogPostPage({ params }) {
         </Link>
       </article>
     </>
+  );
+}
+
+// params ko Suspense ke andar resolve karte hain taake navigation instant rahe (Next 16 instant shell).
+export default function BlogPostPage({ params }) {
+  return (
+    <Suspense fallback={<PageSkeleton variant="grid" />}>
+      <BlogPostContent params={params} />
+    </Suspense>
   );
 }

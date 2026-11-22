@@ -1,7 +1,7 @@
 import { StoreShell } from "@/components/layout/store-shell";
 
-// Account area shell. Customer authentication is added in the Firebase phase;
-// for now the wishlist is device-local and nothing here requires a login.
+// Account area shell. Login zaroori hone ka check page level par AuthGate se hota hai
+// (wishlist public rehti hai); yahan koi middleware / redirect nahi.
 export default function AccountLayout({ children }) {
   return <StoreShell>{children}</StoreShell>;
 }

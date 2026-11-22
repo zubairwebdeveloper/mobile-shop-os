@@ -2,21 +2,21 @@ import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { ContactForm } from "@/components/contact/contact-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { SITE } from "@/lib/constants/site";
+import { currentSite } from "@/lib/tenant/current-site";
 
 export const metadata = {
   title: "Contact",
-  description: "Get in touch with Zubair Mobile for product enquiries, orders and repairs.",
+  description: "Get in touch for product enquiries, orders and repairs.",
 };
 
-const INFO = [
-  { icon: Phone, label: "Phone", value: SITE.contact.phone },
-  { icon: Mail, label: "Email", value: SITE.contact.email },
-  { icon: MapPin, label: "Visit us", value: SITE.contact.address },
-  { icon: Clock, label: "Hours", value: "Mon - Sat, 10:00 AM - 9:00 PM" },
-];
-
-export default function ContactPage() {
+export default async function ContactPage() {
+  const SITE = await currentSite();
+  const INFO = [
+    { icon: Phone, label: "Phone", value: SITE.contact.phone },
+    { icon: Mail, label: "Email", value: SITE.contact.email },
+    { icon: MapPin, label: "Visit us", value: SITE.contact.address },
+    { icon: Clock, label: "Hours", value: "Mon - Sat, 10:00 AM - 9:00 PM" },
+  ];
   return (
     <>
       <PageHeader

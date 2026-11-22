@@ -1,11 +1,11 @@
 import { Handshake, ShieldCheck, Sparkles, Store } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { SITE } from "@/lib/constants/site";
+import { currentSite } from "@/lib/tenant/current-site";
 
 export const metadata = {
   title: "About",
-  description: "The story and values behind Zubair Mobile.",
+  description: "The story and values behind our shop.",
 };
 
 const VALUES = [
@@ -15,7 +15,8 @@ const VALUES = [
   { icon: Sparkles, title: "Technology that helps", text: "Smart tools like phone finder and AI guidance make choosing easier." },
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const SITE = await currentSite();
   return (
     <>
       <PageHeader

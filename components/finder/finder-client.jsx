@@ -8,11 +8,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
-import { ProductImage } from "@/components/product/product-image";
+import { ProductPhoto } from "@/components/product/product-photo";
 import { PriceTag } from "@/components/product/price-tag";
 import { MOCK_SCORES } from "@/data/mock/scores";
 import { formatPrice } from "@/lib/utils/format";
-import { getAllProducts, getBrandName } from "@/services/catalog";
+import { getBrandName } from "@/services/catalog";
+import { useCatalogProducts } from "@/providers/catalog-provider";
 
 const PRIORITIES = [
   { key: "camera", label: "Camera quality", hint: "Photos, video and low-light shots" },
@@ -21,12 +22,13 @@ const PRIORITIES = [
 ];
 
 export function FinderClient() {
+  const catalog = useCatalogProducts();
   const [budget, setBudget] = useState([200000]);
   const [weights, setWeights] = useState({ camera: 3, battery: 3, performance: 3 });
 
   const results = useMemo(() => {
     const total = Object.values(weights).reduce((a, b) => a + b, 0) || 1;
-    return getAllProducts()
+    return catalog
       .filter((p) => MOCK_SCORES[p.slug] && p.price <= budget[0] && p.inStock)
       .map((p) => {
         const s = MOCK_SCORES[p.slug];
@@ -35,7 +37,7 @@ export function FinderClient() {
       })
       .sort((a, b) => b.match - a.match)
       .slice(0, 3);
-  }, [budget, weights]);
+  }, [catalog, budget, weights]);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[22rem_1fr]">
@@ -91,7 +93,7 @@ export function FinderClient() {
           results.map(({ product, match }, i) => (
             <Card key={product.id} className="overflow-hidden py-0">
               <div className="grid gap-0 sm:grid-cols-[14rem_1fr]">
-                <ProductImage shape={product.shape} color={product.colors[0].hex} label={product.name} className="aspect-[4/3] sm:aspect-auto sm:h-full" />
+                <ProductPhoto product={product} label={product.name} className="aspect-[4/3] sm:aspect-auto sm:h-full" />
                 <div className="space-y-3 p-6">
                   <div className="flex flex-wrap items-center gap-2">
                     {i === 0 && (

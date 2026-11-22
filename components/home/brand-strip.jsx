@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { getBrands } from "@/services/catalog";
+import { deriveBrands } from "@/lib/catalog/taxonomy";
 import { Reveal } from "@/components/animations/reveal";
 
-export function BrandStrip() {
-  const brands = getBrands();
+export function BrandStrip({ products }) {
+  const brands = deriveBrands(products);
+  if (brands.length === 0) return null;
   return (
     <section className="container-page mt-20" aria-labelledby="brands-heading">
       <Reveal>
         <h2 id="brands-heading" className="mb-6 text-center font-display text-sm font-semibold tracking-widest text-muted-foreground uppercase">
-          Trusted brands we carry
+          Brands we carry
         </h2>
         <ul className="flex flex-wrap items-center justify-center gap-3">
           {brands.map((b) => (

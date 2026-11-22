@@ -9,11 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ProductImage } from "@/components/product/product-image";
+import { ProductPhoto } from "@/components/product/product-photo";
 import { EmptyState } from "@/components/shared/empty-state";
 import { clearCompare, setCompareSlot } from "@/store/slices/comparison-slice";
 import { formatPrice, formatStorage } from "@/lib/utils/format";
-import { getAllProducts, getBrandName } from "@/services/catalog";
+import { getBrandName } from "@/services/catalog";
+import { useCatalogProducts } from "@/providers/catalog-provider";
 import { useHydrated } from "@/hooks/use-hydrated";
 
 const NONE = "none";
@@ -22,7 +23,7 @@ export function CompareClient() {
   const dispatch = useDispatch();
   const { slots, hydrated: storeReady } = useSelector((state) => state.comparison);
   const hydrated = useHydrated() && storeReady;
-  const phones = getAllProducts().filter((p) => p.category === "smartphones");
+  const phones = useCatalogProducts().filter((p) => p.category === "smartphones");
 
   if (!hydrated) return <Skeleton className="h-96" />;
 
@@ -88,7 +89,7 @@ export function CompareClient() {
                   {selected.map((p) => (
                     <TableHead key={p.id} className="min-w-52 py-4 align-top">
                       <Link href={`/product/${p.slug}`} className="block space-y-2 hover:text-primary">
-                        <ProductImage shape={p.shape} color={p.colors[0].hex} label={p.name} className="aspect-[4/3] rounded-xl" />
+                        <ProductPhoto product={p} label={p.name} className="aspect-[4/3] rounded-xl" />
                         <span className="block">{p.name}</span>
                       </Link>
                     </TableHead>

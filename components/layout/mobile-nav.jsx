@@ -6,7 +6,7 @@ import { Menu } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { setMobileNavOpen } from "@/store/slices/ui-slice";
 import { MAIN_NAV } from "@/lib/constants/navigation";
-import { SITE } from "@/lib/constants/site";
+import { useSite } from "@/providers/tenant-provider";
 import { Logo } from "@/components/shared/logo";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -20,6 +20,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export function MobileNav() {
+  const SITE = useSite();
   const dispatch = useDispatch();
   const open = useSelector((state) => state.ui.mobileNavOpen);
   const pathname = usePathname();

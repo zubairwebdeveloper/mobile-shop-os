@@ -4,24 +4,24 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { dismissAnnouncement } from "@/store/slices/ui-slice";
-import { ANNOUNCEMENT } from "@/lib/constants/site";
+import { useSite } from "@/providers/tenant-provider";
 
 export function AnnouncementBar() {
   const dispatch = useDispatch();
   const dismissed = useSelector((state) => state.ui.announcementDismissed);
+  const { announcement: a } = useSite();
 
-  if (dismissed) return null;
+  if (dismissed || !a?.enabled) return null;
 
   return (
     <div className="relative bg-brand-dark text-white">
       <div className="container-page flex min-h-10 items-center justify-center gap-3 py-2 pr-10 text-center text-xs sm:text-sm">
-        <span className="text-white/85">{ANNOUNCEMENT.text}</span>
-        <Link
-          href={ANNOUNCEMENT.cta.href}
-          className="font-semibold text-accent underline-offset-4 hover:underline"
-        >
-          {ANNOUNCEMENT.cta.label} &rarr;
-        </Link>
+        <span className="text-white/85">{a.text}</span>
+        {a.ctaLabel && a.ctaHref && (
+          <Link href={a.ctaHref} className="font-semibold text-accent underline-offset-4 hover:underline">
+            {a.ctaLabel} &rarr;
+          </Link>
+        )}
       </div>
       <button
         type="button"

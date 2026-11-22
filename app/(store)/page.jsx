@@ -9,14 +9,16 @@ import { AiPromo } from "@/components/home/ai-promo";
 import { ReviewsSection } from "@/components/home/reviews-section";
 import { BlogSection } from "@/components/home/blog-section";
 import { Newsletter } from "@/components/home/newsletter";
-import { getBestSellers, getFeatured, getLatest } from "@/services/catalog";
+import { selectBestSellers, selectFeatured, selectLatest } from "@/services/catalog";
+import { getCatalogProducts } from "@/services/server/catalog";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const products = await getCatalogProducts();
   return (
     <>
       <Hero />
       <TrustBar />
-      <BrandStrip />
+      <BrandStrip products={products} />
       <CategoryGrid />
       <ProductSection
         id="featured-heading"
@@ -24,14 +26,14 @@ export default function HomePage() {
         title="Featured products"
         description="Our team's top picks this month."
         href="/shop"
-        products={getFeatured()}
+        products={selectFeatured(products)}
       />
       <ProductSection
         id="bestsellers-heading"
         eyebrow="Most loved"
         title="Best sellers"
         href="/shop"
-        products={getBestSellers()}
+        products={selectBestSellers(products)}
       />
       <Offers />
       <ProductSection
@@ -39,7 +41,7 @@ export default function HomePage() {
         eyebrow="Just landed"
         title="Latest arrivals"
         href="/shop"
-        products={getLatest()}
+        products={selectLatest(products)}
       />
       <FinderPromo />
       <AiPromo />

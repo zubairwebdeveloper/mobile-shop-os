@@ -11,7 +11,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { applyCoupon, removeCoupon } from "@/store/slices/cart-slice";
-import { validateCoupon } from "@/lib/cart/pricing";
 import { couponSchema } from "@/lib/validations/forms";
 
 export function CouponForm({ subtotal, issue }) {
@@ -26,7 +25,13 @@ export function CouponForm({ subtotal, issue }) {
   } = useForm({ resolver: zodResolver(couponSchema), defaultValues: { code: "" } });
 
   async function onSubmit({ code }) {
-    const result = validateCoupon(code, subtotal);
+    let result;
+    try {
+      const res = await fetch("/api/coupon", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, subtotal }) });
+      result = await res.json();
+    } catch {
+      result = { ok: false, error: "Could not check the coupon. Try again." };
+    }
     if (!result.ok) {
       setError("code", { message: result.error });
       return;
@@ -42,7 +47,7 @@ export function CouponForm({ subtotal, issue }) {
         <CardTitle className="flex items-center gap-2 text-base">
           <Tag className="size-4 text-primary" /> Coupon code
         </CardTitle>
-        <CardDescription>Try WELCOME10, SAVE5000 or FREESHIP (demo coupons).</CardDescription>
+        <CardDescription>Have a discount code? Enter it here.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {coupon ? (

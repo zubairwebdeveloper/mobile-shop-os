@@ -7,7 +7,7 @@ import { useSelector } from "react-redux";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ProductImage } from "@/components/product/product-image";
+import { ProductPhoto } from "@/components/product/product-photo";
 import { RatingStars } from "@/components/product/rating-stars";
 import { PriceTag } from "@/components/product/price-tag";
 import { useShoppingActions } from "@/hooks/use-cart-actions";
@@ -41,9 +41,8 @@ export function ProductCard({ product }) {
       <Card className="group relative h-full gap-0 overflow-hidden py-0 transition-shadow hover:shadow-glow">
         <div className="relative">
           <Link href={`/product/${product.slug}`} aria-label={product.name} tabIndex={-1}>
-            <ProductImage
-              shape={product.shape}
-              color={product.colors[0].hex}
+            <ProductPhoto
+              product={product}
               label={product.name}
               className="transition-transform duration-500 group-hover:scale-[1.04]"
             />
@@ -81,7 +80,7 @@ export function ProductCard({ product }) {
 
         <div className="flex flex-1 flex-col gap-2.5 p-4">
           <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            {getBrandName(product.brand)}
+            {product.brandName || getBrandName(product.brand)}
             {product.condition !== "New" && <span className="text-accent"> &middot; {product.condition}</span>}
           </p>
           <Link

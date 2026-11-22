@@ -39,7 +39,7 @@ export function ConfirmationClient() {
         <span className="grid size-16 place-items-center rounded-full bg-accent/15 text-accent">
           <CheckCircle2 className="size-9" />
         </span>
-        <h2 className="mt-5 text-3xl font-extrabold">Order received</h2>
+        <h2 className="mt-5 text-3xl font-extrabold">{order.source === "server" ? "Order placed" : "Order saved (demo)"}</h2>
         <p className="mt-2 text-muted-foreground">
           Reference <span className="font-display font-bold text-foreground">{order.reference}</span> &middot;{" "}
           {formatDate(order.createdAt)}
@@ -48,10 +48,17 @@ export function ConfirmationClient() {
 
       <div role="note" className="flex items-start gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm">
         <Info className="mt-0.5 size-4 shrink-0 text-primary" />
-        <p className="text-muted-foreground">
-          This is a demo confirmation stored on this device. The order has <span className="font-semibold text-foreground">not</span> been
-          sent to the shop yet, and no payment has been taken. Real order processing arrives with the backend phase.
-        </p>
+        {order.source === "server" ? (
+          <p className="text-muted-foreground">
+            Your order has been sent to the shop. We will contact you to confirm delivery. Pay in cash when it arrives. You can
+            track it under <span className="font-semibold text-foreground">Account &rarr; Orders</span>.
+          </p>
+        ) : (
+          <p className="text-muted-foreground">
+            This is a demo confirmation stored on this device. The order has <span className="font-semibold text-foreground">not</span> been
+            sent to the shop yet, and no payment has been taken.
+          </p>
+        )}
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">

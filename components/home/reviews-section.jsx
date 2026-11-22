@@ -3,10 +3,11 @@ import { Reveal } from "@/components/animations/reveal";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RatingStars } from "@/components/product/rating-stars";
 import { SectionHeading } from "@/components/shared/section-heading";
-import { getReviews } from "@/services/catalog";
+import { getLatestApprovedReviews } from "@/services/server/reviews";
 
-export function ReviewsSection() {
-  const reviews = getReviews().slice(0, 6);
+export async function ReviewsSection() {
+  const reviews = await getLatestApprovedReviews(6);
+  if (reviews.length === 0) return null;
   return (
     <section className="container-page mt-24" aria-labelledby="reviews-heading">
       <Reveal>
@@ -14,7 +15,7 @@ export function ReviewsSection() {
           id="reviews-heading"
           eyebrow="Testimonials"
           title="Loved by customers across Pakistan"
-          description="Sample reviews shown for design preview."
+          description="Real reviews from verified buyers."
         />
       </Reveal>
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -31,12 +32,12 @@ export function ReviewsSection() {
               </CardContent>
               <CardContent className="flex items-center gap-3">
                 <span className="grid size-10 place-items-center rounded-full bg-primary/10 font-heading font-bold text-primary">
-                  {r.name[0]}
+                  {(r.authorName ?? "?")[0]}
                 </span>
                 <div className="text-sm">
-                  <p className="font-semibold">{r.name}</p>
+                  <p className="font-semibold">{r.authorName}</p>
                   <p className="text-muted-foreground">
-                    {r.city} &middot; {r.product}
+                    {r.productName}
                   </p>
                 </div>
               </CardContent>

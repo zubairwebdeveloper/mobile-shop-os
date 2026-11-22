@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Syntax/logic tests (koi Firebase/network nahi chahiye)
+      - run: node tests/run.mjs
+      - run: npm run lint
+      # Build ke liye dummy public config; asal secrets CI mein nahi daalte.
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SITE_URL: https://example.com
+          NEXT_PUBLIC_TENANT_ID: zubair-mobile
+
+  # Firestore rules ko emulator par test karta hai (devDependencies mein
+  # @firebase/rules-unit-testing aur firebase-tools chahiye; DEPLOY.md dekhein).
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npx firebase emulators:exec --only firestore --project demo-zubair-mobile "node --test tests/rules/firestore.rules.test.mjs"

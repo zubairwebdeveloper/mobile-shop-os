@@ -6,6 +6,8 @@ import { GitCompareArrows, Heart, ShoppingBag, User } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { useAuth } from "@/features/auth/auth-provider";
+import { NotificationBell } from "@/components/account/notification-bell";
 
 function Badge({ count }) {
   if (!count) return null;
@@ -25,15 +27,19 @@ export function HeaderActions() {
   const wishCount = useSelector((s) => (ready && s.wishlist.hydrated ? s.wishlist.ids.length : 0));
   const compareCount = useSelector((s) => (ready && s.comparison.hydrated ? s.comparison.slots.filter(Boolean).length : 0));
 
+  const { user } = useAuth();
+  const signedIn = ready && !!user;
+
   const actions = [
     { label: "Compare", href: "/compare", icon: GitCompareArrows, count: compareCount, hideOnMobile: true },
     { label: "Wishlist", href: "/account/wishlist", icon: Heart, count: wishCount, hideOnMobile: true },
     { label: "Cart", href: "/cart", icon: ShoppingBag, count: cartCount, hideOnMobile: false },
-    { label: "Account", href: "/login", icon: User, count: 0, hideOnMobile: true },
+    { label: signedIn ? "My account" : "Sign in", href: signedIn ? "/account/profile" : "/login", icon: User, count: 0, hideOnMobile: true },
   ];
 
   return (
     <>
+      {signedIn && <NotificationBell />}
       {actions.map(({ label, href, icon: Icon, count, hideOnMobile }) => (
         <Link
           key={label}

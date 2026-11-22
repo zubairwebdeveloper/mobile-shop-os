@@ -5,12 +5,13 @@ import { Heart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductGrid } from "@/components/product/product-grid";
 import { EmptyState } from "@/components/shared/empty-state";
-import { getAllProducts } from "@/services/catalog";
+import { useCatalogProducts } from "@/providers/catalog-provider";
 import { useHydrated } from "@/hooks/use-hydrated";
 
 export function WishlistClient() {
   const { ids, hydrated: storeReady } = useSelector((state) => state.wishlist);
   const hydrated = useHydrated() && storeReady;
+  const catalog = useCatalogProducts();
 
   if (!hydrated) {
     return (
@@ -22,7 +23,7 @@ export function WishlistClient() {
     );
   }
 
-  const products = getAllProducts().filter((p) => ids.includes(p.id));
+  const products = catalog.filter((p) => ids.includes(p.id));
 
   if (products.length === 0) {
     return (

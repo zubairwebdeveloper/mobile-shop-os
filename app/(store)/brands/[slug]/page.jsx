@@ -3,29 +3,27 @@ import { notFound } from "next/navigation";
 import { PageSkeleton } from "@/components/shared/page-skeleton";
 import { PageHeader } from "@/components/shared/page-header";
 import { ProductGrid } from "@/components/product/product-grid";
-import { getBrand, getBrands, getByBrand } from "@/services/catalog";
-
-export function generateStaticParams() {
-  return getBrands().map((b) => ({ slug: b.slug }));
-}
+import { deriveBrands } from "@/lib/catalog/taxonomy";
+import { selectByBrand } from "@/services/catalog";
+import { getCatalogProducts } from "@/services/server/catalog";
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const brand = getBrand(slug);
-  return brand ? { title: brand.name, description: brand.tagline } : {};
+  const brand = deriveBrands(await getCatalogProducts()).find((b) => b.slug === slug);
+  return brand ? { title: brand.name, description: brand.tagline || `Products from ${brand.name}` } : {};
 }
 
 async function BrandContent({ params }) {
   const { slug } = await params;
-  const brand = getBrand(slug);
+  const brand = deriveBrands(await getCatalogProducts()).find((b) => b.slug === slug);
   if (!brand) notFound();
-  const products = getByBrand(slug);
+  const products = selectByBrand(await getCatalogProducts(), slug);
 
   return (
     <>
       <PageHeader
         title={brand.name}
-        description={brand.tagline}
+        description={brand.tagline || `Products from ${brand.name}`}
         crumbs={[{ label: "Brands", href: "/shop" }, { label: brand.name }]}
       />
       <div className="container-page py-10">

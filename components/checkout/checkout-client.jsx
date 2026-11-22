@@ -1,14 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useDispatch, useSelector } from "react-redux";
-import { Banknote, CreditCard, Info, Loader2, ShoppingBag } from "lucide-react";
+import { Banknote, CreditCard, Info, Loader2, Lock, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -20,6 +20,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { OrderSummary } from "@/components/cart/order-summary";
 import { ProductImage } from "@/components/product/product-image";
 import { EmptyState } from "@/components/shared/empty-state";
+import { useSite } from "@/providers/tenant-provider";
+import { PAYMENT_IDS, PAYMENT_METHODS } from "@/lib/payments/methods";
+import { useAuth } from "@/features/auth/auth-provider";
+import { newClientRequestId, placeOrder } from "@/features/orders/place-order";
+import { cn } from "@/lib/utils";
 import { calcTotals } from "@/lib/cart/pricing";
 import { PROVINCES } from "@/lib/constants/commerce";
 import { checkoutSchema } from "@/lib/validations/forms";
@@ -57,11 +62,19 @@ export function CheckoutClient() {
   const { items, coupon, hydrated: storeReady } = useSelector((state) => state.cart);
   const hydrated = useHydrated() && storeReady;
   const [placed, setPlaced] = useState(false);
+  const { user, loading: authLoading, configured } = useAuth();
+  const site = useSite();
+  const methods = PAYMENT_IDS.filter((id) => (site.payments ? site.payments[id]?.enabled : id === "cod"));
+  const requestId = useRef(null); // retry par wahi id (idempotency); success par reset
   const totals = useMemo(() => calcTotals(items, coupon), [items, coupon]);
 
   const {
     control,
     handleSubmit,
+    getValues,
+    setValue,
+    watch,
+    setError,
     formState: { isSubmitting },
   } = useForm({
     resolver: zodResolver(checkoutSchema),
@@ -75,11 +88,27 @@ export function CheckoutClient() {
       postalCode: "",
       notes: "",
       paymentMethod: "cod",
+      paymentRef: "",
       acceptTerms: false,
     },
   });
 
+  // Signed-in user ka naam/email prefill (agar user ne abhi kuch likha nahi).
+  useEffect(() => {
+    if (!user) return;
+    if (!getValues("email") && user.email) setValue("email", user.email);
+    if (!getValues("name") && user.displayName) setValue("name", user.displayName);
+  }, [user, getValues, setValue]);
+
+  const method = watch("paymentMethod");
+  const cfg = site.payments?.[method];
+
   async function onSubmit(values) {
+    if (method !== "cod" && (values.paymentRef ?? "").trim().length < 4) {
+      setError("paymentRef", { message: "Enter the transaction ID of your payment" });
+      return;
+    }
+    if (configured) return submitToServer(values);
     try {
       await new Promise((r) => setTimeout(r, 600));
       const reference = makeReference();
@@ -88,8 +117,8 @@ export function CheckoutClient() {
         reference,
         createdAt: new Date().toISOString(),
         status: "Pending (saved on this device only)",
-        paymentMethod: "Cash on Delivery",
-        paymentStatus: "Unpaid - pay on delivery",
+        paymentMethod: PAYMENT_METHODS[values.paymentMethod]?.label ?? "Cash on Delivery",
+        paymentStatus: values.paymentMethod === "cod" ? "Unpaid - pay on delivery" : "Awaiting payment verification",
         customer: { name: values.name, email: values.email, phone: values.phone },
         address: {
           line: values.address,
@@ -113,7 +142,52 @@ export function CheckoutClient() {
     }
   }
 
-  if (!hydrated || placed) {
+  async function submitToServer(values) {
+    requestId.current ??= newClientRequestId();
+    try {
+      const order = await placeOrder({
+        clientRequestId: requestId.current,
+        items: items.map((i) => ({
+          productId: i.productId,
+          colorName: i.colorName,
+          ram: i.ram ?? null,
+          storage: i.storage ?? null,
+          qty: i.qty,
+        })),
+        couponCode: coupon?.code ?? null,
+        customer: { name: values.name, email: values.email, phone: values.phone },
+        address: {
+          line: values.address,
+          city: values.city,
+          province: values.province,
+          postalCode: values.postalCode || "",
+        },
+        notes: values.notes || "",
+        paymentMethod: values.paymentMethod,
+        paymentRef: values.paymentRef || "",
+      });
+      requestId.current = null;
+      setPlaced(true);
+      dispatch(orderPlaced(order));
+      dispatch(clearCart());
+      if (order.totals.total !== totals.total) {
+        toast.info("Prices were updated by the store. Please review your confirmation.");
+      } else {
+        toast.success("Order placed. Thank you!");
+      }
+      router.push("/checkout/confirmation");
+    } catch (e) {
+      setPlaced(false);
+      if (e?.code === "UNAUTHENTICATED" || e?.code === "INVALID_TOKEN") {
+        toast.error(e.message);
+        router.push("/login?next=/checkout");
+        return;
+      }
+      toast.error(e?.message || "We could not place your order. Please try again.");
+    }
+  }
+
+  if (!hydrated || placed || (configured && authLoading)) {
     return (
       <div className="grid gap-8 lg:grid-cols-[1fr_24rem]" role="status" aria-label="Loading checkout">
         <div className="space-y-5">
@@ -121,6 +195,28 @@ export function CheckoutClient() {
           <Skeleton className="h-80" />
         </div>
         <Skeleton className="h-96" />
+      </div>
+    );
+  }
+
+  if (configured && !user && items.length > 0) {
+    return (
+      <div className="grid place-items-center rounded-3xl border border-dashed px-6 py-16 text-center">
+        <span className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
+          <Lock className="size-7" />
+        </span>
+        <h2 className="mt-5 text-xl font-extrabold">Sign in to place your order</h2>
+        <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+          Your cart is saved. Sign in or create an account so we can confirm and track your order.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link href="/login?next=/checkout" className={cn(buttonVariants({ size: "lg" }))}>
+            Sign in
+          </Link>
+          <Link href="/register?next=/checkout" className={cn(buttonVariants({ size: "lg", variant: "outline" }))}>
+            Create account
+          </Link>
+        </div>
       </div>
     );
   }
@@ -143,8 +239,17 @@ export function CheckoutClient() {
         <div role="note" className="flex items-start gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm">
           <Info className="mt-0.5 size-4 shrink-0 text-primary" />
           <p className="text-muted-foreground">
-            <span className="font-semibold text-foreground">Demo checkout.</span> Your order is saved on this device only
-            until the store backend is connected. No payment is taken.
+            {configured ? (
+              <>
+                <span className="font-semibold text-foreground">Secure checkout.</span> Prices and stock are confirmed by the
+                store when you place the order. Card payments are not taken online.
+              </>
+            ) : (
+              <>
+                <span className="font-semibold text-foreground">Demo checkout.</span> Firebase is not configured, so your order is
+                saved on this device only. No payment is taken.
+              </>
+            )}
           </p>
         </div>
 
@@ -239,44 +344,47 @@ export function CheckoutClient() {
         <Card>
           <CardHeader>
             <CardTitle>Payment method</CardTitle>
-            <CardDescription>Online payments are not available yet.</CardDescription>
+            <CardDescription>{methods.length > 1 ? "Choose how you want to pay." : "Pay when your order arrives."}</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
             <Controller
               name="paymentMethod"
               control={control}
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <RadioGroup value={field.value} onValueChange={field.onChange} aria-label="Payment method">
-                    <label
-                      htmlFor="pay-cod"
-                      className="flex cursor-pointer items-start gap-3 rounded-xl border border-primary bg-primary/5 p-4"
-                    >
-                      <RadioGroupItem id="pay-cod" value="cod" className="mt-0.5" />
-                      <span className="flex-1">
-                        <span className="flex items-center gap-2 font-semibold">
-                          <Banknote className="size-4 text-primary" /> Cash on Delivery
-                        </span>
-                        <span className="mt-1 block text-sm text-muted-foreground">Pay in cash when your order arrives.</span>
-                      </span>
-                    </label>
-                    <label
-                      htmlFor="pay-online"
-                      className="flex items-start gap-3 rounded-xl border p-4 opacity-60"
-                    >
-                      <RadioGroupItem id="pay-online" value="online" disabled className="mt-0.5" />
-                      <span className="flex-1">
-                        <span className="flex items-center gap-2 font-semibold">
-                          <CreditCard className="size-4" /> Card / Easypaisa / JazzCash
-                        </span>
-                        <span className="mt-1 block text-sm text-muted-foreground">Coming soon.</span>
-                      </span>
-                    </label>
+                    {methods.map((id) => {
+                      const Icon = id === "cod" ? Banknote : CreditCard;
+                      const active = field.value === id;
+                      return (
+                        <label key={id} htmlFor={`pay-${id}`} className={cn("flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors", active && "border-primary bg-primary/5")}>
+                          <RadioGroupItem id={`pay-${id}`} value={id} className="mt-0.5" />
+                          <span className="flex-1">
+                            <span className="flex items-center gap-2 font-semibold"><Icon className="size-4 text-primary" /> {PAYMENT_METHODS[id].label}</span>
+                            <span className="mt-1 block text-sm text-muted-foreground">
+                              {id === "cod" ? "Pay in cash when your order arrives." : "Send the amount, then enter your transaction ID below."}
+                            </span>
+                          </span>
+                        </label>
+                      );
+                    })}
                   </RadioGroup>
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
               )}
             />
+            {method !== "cod" && cfg && (
+              <div className="space-y-3 rounded-xl bg-muted/60 p-4 text-sm">
+                <p className="font-semibold">Send {formatPrice(totals.total)} to:</p>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                  {cfg.title && (<><dt className="text-muted-foreground">{method === "bank" ? "Bank" : "Title"}</dt><dd className="font-medium">{cfg.title}</dd></>)}
+                  {cfg.name && (<><dt className="text-muted-foreground">Name</dt><dd className="font-medium">{cfg.name}</dd></>)}
+                  <dt className="text-muted-foreground">{method === "bank" ? "Account / IBAN" : "Number"}</dt><dd className="font-mono font-medium">{cfg.account}</dd>
+                </dl>
+                {cfg.instructions && <p className="text-muted-foreground">{cfg.instructions}</p>}
+                <TextField control={control} name="paymentRef" label="Transaction ID / reference" placeholder="e.g. 1234567890" description="The shop confirms your payment before dispatch." />
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

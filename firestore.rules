@@ -1,237 +1,174 @@
 rules_version = '2';
 
-// Mobile Shop OS — Firestore Security Rules (Phase 2, employees changed in Phase 11)
-//
-// MODEL
-//  - Default deny. Anything not matched below is denied.
-//  - ALL client writes are denied. Every write (sales, stock, members, ...) goes through trusted
-//    server code (Admin SDK bypasses rules) after requireTenantAccess().
-//  - Reads are allowed only for ACTIVE members of an ACTIVE tenant, by role, and (for branch-owned
-//    documents) only for branches the member may access.
-//  - The tenant is the PATH (tenants/{tenantId}/...), so ownership cannot be spoofed with a field.
-//
-// KEEP ROLE LISTS IN SYNC with src/lib/permissions/matrix.js (see docs/PERMISSIONS.md).
-//
-// COST NOTE: each get()/exists() is a billed read; repeated gets of the same path within one
-// request are counted once. Rules calls per request are limited (10 single-doc, 20 batch).
-
+// ZUBAIR MOBILE - FINAL Firestore rules (Phase 11 multi-tenant).
+// Principle: clients sirf apna data padhte/likhte hain. Orders, inventory, coupons aur
+// catalog writes sirf server (Admin SDK) se hote hain, jo rules bypass karta hai.
+// Staff/admin ka koi client access nahi: admin panel poori tarah server (Admin SDK) se chalta hai,
+// jahan RBAC aur audit hota hai. Isliye staff, auditLogs aur baaqi admin collections client ke liye deny hain.
+// Tenant isolation: saara shop data tenants/{tid}/... ke andar hai; tenant ke upar ke collections
+// (tenants, tenantDomains, platformAdmins) client ke liye mukammal deny hain (sirf server/Admin SDK).
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ---------- helpers ----------
     function signedIn() {
       return request.auth != null;
     }
 
-    function tenantDoc(tenantId) {
-      return /databases/$(database)/documents/tenants/$(tenantId);
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
     }
 
-    function memberDoc(tenantId) {
-      return /databases/$(database)/documents/tenants/$(tenantId)/members/$(request.auth.uid);
+    // Tenant isolation: path-based (tenants/{tid}/...). Doc par tenantId bhi tid se match hona chahiye.
+    function tenantOk(tid) {
+      return resource.data.tenantId == tid;
     }
 
-    function isActiveMember(tenantId) {
-      return signedIn()
-        && exists(memberDoc(tenantId))
-        && get(memberDoc(tenantId)).data.status == 'ACTIVE'
-        && get(tenantDoc(tenantId)).data.status == 'ACTIVE';
+    function ownsList() {
+      return signedIn() && resource.data.userId == request.auth.uid;
     }
 
-    function hasRole(tenantId, roles) {
-      return isActiveMember(tenantId) && get(memberDoc(tenantId)).data.role in roles;
+    function ownsDoc(tid) {
+      return ownsList() && tenantOk(tid);
     }
 
-    function branchOk(tenantId, branchId) {
-      let m = get(memberDoc(tenantId)).data;
-      return m.get('allBranches', false) == true
-        || branchId in m.get('branchIds', []);
-    }
+    match /tenants/{tid} {
+      // ---- Customer profiles -------------------------------------------------
+      match /users/{uid} {
+        allow read: if isOwner(uid);
 
-    // role + branch scope for documents that carry a branchId.
-    // INVARIANT: every document in a branch-scoped collection MUST have a branchId field
-    // (the server always writes it). A document without it is denied to everyone (rules error).
-    // Rules are not filters: clients must query with where('branchId', '==', <allowed branch>).
-    function hasRoleInBranch(tenantId, roles, branchId) {
-      return hasRole(tenantId, roles) && branchOk(tenantId, branchId);
-    }
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['displayName', 'email', 'phone', 'photoURL', 'prefs', 'tenantId', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['email', 'tenantId', 'createdAt', 'updatedAt'])
+          && request.resource.data.email == request.auth.token.email
+          && request.resource.data.tenantId == tid
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && (!('displayName' in request.resource.data) || (request.resource.data.displayName is string && request.resource.data.displayName.size() <= 80))
+          && (!('phone' in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone.size() <= 20));
 
-    function isPlatformAdmin() {
-      return signedIn()
-        && exists(/databases/$(database)/documents/platformAdmins/$(request.auth.uid));
-    }
+        allow update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['displayName', 'email', 'phone', 'photoURL', 'prefs', 'tenantId', 'createdAt', 'updatedAt'])
+          && (!('prefs' in request.resource.data) || (request.resource.data.prefs is map && request.resource.data.prefs.keys().hasOnly(['orderUpdates', 'promotions', 'whatsapp'])))
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.tenantId == resource.data.tenantId
+          && request.resource.data.updatedAt == request.time
+          && (!('displayName' in request.resource.data) || (request.resource.data.displayName is string && request.resource.data.displayName.size() <= 80))
+          && (!('phone' in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone.size() <= 20));
 
-    // ---------- platform level ----------
-    match /platformUsers/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow write: if false;
-    }
+        allow delete: if false;
+      }
 
-    match /platformAdmins/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow write: if false;
-    }
+      // ---- Carts & wishlists (owner only) -----------------------------------
+      match /carts/{uid} {
+        allow read: if isOwner(uid);
+        allow delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['items', 'coupon', 'tenantId', 'updatedAt'])
+          && request.resource.data.tenantId == tid
+          && request.resource.data.items is list
+          && request.resource.data.items.size() <= 50;
+      }
 
-    match /userTenants/{uid}/memberships/{tenantId} {
-      allow read: if signedIn() && request.auth.uid == uid;
-      allow write: if false;
-    }
+      match /wishlists/{uid} {
+        allow read: if isOwner(uid);
+        allow delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['ids', 'tenantId', 'updatedAt'])
+          && request.resource.data.tenantId == tid
+          && request.resource.data.ids is list
+          && request.resource.data.ids.size() <= 200;
+      }
 
-    // Public plan data (pricing page). Only documents flagged isPublic are readable by anyone.
-    match /platformPlans/{planId} {
-      allow read: if resource.data.get('isPublic', false) == true || isPlatformAdmin();
-      allow write: if false;
-    }
-
-    // Applications: applicant reads own, platform admins read all. Creation is server-side in Phase 3.
-    match /tenantApplications/{applicationId} {
-      allow read: if signedIn()
-        && (resource.data.get('applicantUid', null) == request.auth.uid || isPlatformAdmin());
-      allow write: if false;
-    }
-
-    match /platformAuditLogs/{logId} {
-      allow read: if isPlatformAdmin();
-      allow write: if false;
-    }
-
-    match /platformSettings/{settingId} {
-      allow read: if isPlatformAdmin();
-      allow write: if false;
-    }
-
-    // ---------- tenant level ----------
-    match /tenants/{tenantId} {
-      allow read: if isActiveMember(tenantId);
-      allow write: if false;
-
-      // A member can read their own membership (even if suspended, so the UI can explain);
-      // OWNER/MANAGER can read all memberships. Nobody writes from the client.
-      match /members/{uid} {
-        allow get: if (signedIn() && request.auth.uid == uid)
-          || hasRole(tenantId, ['OWNER', 'MANAGER']);
-        allow list: if hasRole(tenantId, ['OWNER', 'MANAGER']);
+      // ---- Public catalog (read only) ---------------------------------------
+      match /products/{productId} {
+        allow read: if resource.data.status == 'active';
         allow write: if false;
       }
 
-      match /branches/{branchId} {
-        allow read: if isActiveMember(tenantId);
-        allow write: if false;
-      }
-
-      // Catalogue: every active member
       match /categories/{id} {
-        allow read: if isActiveMember(tenantId);
+        allow read: if true;
         allow write: if false;
       }
+
       match /brands/{id} {
-        allow read: if isActiveMember(tenantId);
-        allow write: if false;
-      }
-      match /products/{id} {
-        allow read: if isActiveMember(tenantId);
-        allow write: if false;
-      }
-      match /productVariants/{id} {
-        allow read: if isActiveMember(tenantId);
+        allow read: if true;
         allow write: if false;
       }
 
-      // Stock and devices: all roles, branch-scoped
+      // Reviews: sab approved reviews dekh sakte hain; customer apne (hidden bhi) dekh sakta hai.
+      // Likhna sirf server API se (verified purchase check ke liye).
+      match /reviews/{id} {
+        allow get: if tenantOk(tid) && (resource.data.status == 'approved' || ownsList());
+        allow list: if resource.data.status == 'approved' || ownsList();
+        allow write: if false;
+      }
+
+      match /storeSettings/{id} {
+        allow read: if true;
+        allow write: if false;
+      }
+
+      // ---- Orders: customer sirf apne orders padh sakta hai; create/update server karta hai
+      match /orders/{orderId} {
+        allow get: if ownsDoc(tid);
+        allow list: if ownsList();
+        allow write: if false;
+      }
+
+      // ---- Customer-facing records (Phase 08): owner sirf apna padh sakta hai, likhna server se.
+      match /warranties/{id} {
+        allow get: if ownsDoc(tid);
+        allow list: if ownsList();
+        allow write: if false;
+      }
+      match /repairs/{id} {
+        allow get: if ownsDoc(tid);
+        allow list: if ownsList();
+        allow write: if false;
+      }
+      match /tickets/{id} {
+        allow get: if ownsDoc(tid);
+        allow list: if ownsList();
+        allow write: if false;
+      }
+      match /tradeIns/{id} {
+        allow get: if ownsDoc(tid);
+        allow list: if ownsList();
+        allow write: if false;
+      }
+      // Notifications: owner padh sakta hai aur sirf `read` flag badal sakta hai.
+      match /notifications/{id} {
+        allow get: if ownsDoc(tid);
+        allow list: if ownsList();
+        allow update: if ownsDoc(tid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+        allow create, delete: if false;
+      }
+
+      // ---- Server-only collections -------------------------------------------
       match /inventory/{id} {
-        allow read: if hasRoleInBranch(tenantId,
-          ['OWNER', 'MANAGER', 'CASHIER', 'TECHNICIAN', 'ACCOUNTANT'], resource.data.branchId);
-        allow write: if false;
-      }
-      match /imeiRecords/{id} {
-        allow read: if hasRoleInBranch(tenantId,
-          ['OWNER', 'MANAGER', 'CASHIER', 'TECHNICIAN', 'ACCOUNTANT'], resource.data.branchId);
-        allow write: if false;
-      }
-      match /stockMovements/{id} {
-        allow read: if hasRoleInBranch(tenantId,
-          ['OWNER', 'MANAGER', 'CASHIER', 'TECHNICIAN', 'ACCOUNTANT'], resource.data.branchId);
-        allow write: if false;
+        allow read, write: if false;
       }
 
-      // Sales side: branch-scoped
-      match /sales/{id} {
-        allow read: if hasRoleInBranch(tenantId,
-          ['OWNER', 'MANAGER', 'CASHIER', 'ACCOUNTANT'], resource.data.branchId);
-        allow write: if false;
-      }
-      match /returns/{id} {
-        allow read: if hasRoleInBranch(tenantId,
-          ['OWNER', 'MANAGER', 'CASHIER', 'ACCOUNTANT'], resource.data.branchId);
-        allow write: if false;
-      }
-      match /exchanges/{id} {
-        allow read: if hasRoleInBranch(tenantId,
-          ['OWNER', 'MANAGER', 'CASHIER', 'ACCOUNTANT'], resource.data.branchId);
-        allow write: if false;
+      match /categories/{id} {
+        allow read, write: if false;
       }
 
-      // Purchasing
-      match /purchases/{id} {
-        allow read: if hasRoleInBranch(tenantId,
-          ['OWNER', 'MANAGER', 'ACCOUNTANT'], resource.data.branchId);
-        allow write: if false;
-      }
-      match /suppliers/{id} {
-        allow read: if hasRole(tenantId, ['OWNER', 'MANAGER', 'ACCOUNTANT']);
-        allow write: if false;
+      match /coupons/{id} {
+        allow read, write: if false;
       }
 
-      // Customers. Sensitive fields live ONLY in the private subdocument.
-      match /customers/{id} {
-        allow read: if hasRole(tenantId, ['OWNER', 'MANAGER', 'CASHIER', 'TECHNICIAN']);
-        allow write: if false;
-
-        match /private/{docId} {
-          allow read: if hasRole(tenantId, ['OWNER', 'MANAGER']);
-          allow write: if false;
-        }
+      // Admin-only (Phase 06/09): staff, auditLogs, suppliers, purchases, devices, stockMovements, orderCosts.
+      // Inka koi client rule nahi, yaani deny; neeche explicit catch-all bhi hai taake kabhi galti se na khule.
+      match /staff/{id} {
+        allow read, write: if false;
       }
-
-      match /repairJobs/{id} {
-        allow read: if hasRoleInBranch(tenantId,
-          ['OWNER', 'MANAGER', 'CASHIER', 'TECHNICIAN'], resource.data.branchId);
-        allow write: if false;
-      }
-
-      // Finance
-      match /expenses/{id} {
-        allow read: if hasRoleInBranch(tenantId, ['OWNER', 'MANAGER', 'ACCOUNTANT'], resource.data.branchId);
-        allow write: if false;
-      }
-      match /transactions/{id} {
-        allow read: if hasRoleInBranch(tenantId, ['OWNER', 'MANAGER', 'ACCOUNTANT'], resource.data.branchId);
-        allow write: if false;
-      }
-      match /aggregates/{id} {
-        allow read: if hasRoleInBranch(tenantId, ['OWNER', 'MANAGER', 'ACCOUNTANT'], resource.data.branchId);
-        allow write: if false;
-      }
-
-      // HR
-      // Staff records are branch-scoped (every employee document carries a branchId).
-      // attendance, leaveRequests, commissions and employeeLinks have no rule: server-only.
-      match /employees/{id} {
-        allow read: if hasRoleInBranch(tenantId, ['OWNER', 'MANAGER'], resource.data.branchId);
-        allow write: if false;
-      }
-
-      // Audit trail: owner only, append-only (written by the server)
       match /auditLogs/{id} {
-        allow read: if hasRole(tenantId, ['OWNER']);
-        allow write: if false;
+        allow read, write: if false;
       }
-
-      // Collections for later phases (installments, warranties, trade-ins, messages, ...)
-      // intentionally have NO rule yet => denied. Each phase adds its rules + tests.
     }
 
-    // ---------- explicit catch-all ----------
     match /{document=**} {
       allow read, write: if false;
     }

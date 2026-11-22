@@ -9,6 +9,10 @@ const wishlistSlice = createSlice({
       const id = action.payload;
       state.ids = state.ids.includes(id) ? state.ids.filter((x) => x !== id) : [...state.ids, id];
     },
+    // Login par server wishlist ke saath merge hone ke baad poori list replace karta hai.
+    replaceWishlist(state, action) {
+      state.ids = action.payload;
+    },
     clearWishlist(state) {
       state.ids = [];
     },
@@ -22,5 +26,5 @@ const wishlistSlice = createSlice({
   },
 });
 
-export const { toggleWishlist, clearWishlist } = wishlistSlice.actions;
+export const { toggleWishlist, clearWishlist, replaceWishlist } = wishlistSlice.actions;
 export default wishlistSlice.reducer;

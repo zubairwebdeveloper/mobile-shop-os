@@ -10,7 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { resetFilters, setInStockOnly, setPrice, toggleFilter } from "@/store/slices/filters-slice";
 import { CONDITION_FILTERS, MAX_PRICE, RAM_FILTERS, STORAGE_FILTERS } from "@/lib/constants/catalog";
 import { formatPrice, formatStorage } from "@/lib/utils/format";
-import { getBrands, getCategories } from "@/services/catalog";
+import { useBrands, useCategories } from "@/providers/catalog-provider";
 
 function CheckGroup({ title, name, options, selected, onToggle }) {
   return (
@@ -34,6 +34,8 @@ function CheckGroup({ title, name, options, selected, onToggle }) {
 }
 
 export function FiltersPanel() {
+  const categories = useCategories();
+  const brands = useBrands();
   const dispatch = useDispatch();
   const f = useSelector((state) => state.filters);
   const toggle = (key) => (value) => dispatch(toggleFilter({ key, value }));
@@ -50,7 +52,7 @@ export function FiltersPanel() {
       <CheckGroup
         title="Category"
         name="cat"
-        options={getCategories().map((c) => ({ value: c.slug, label: c.name }))}
+        options={categories.map((c) => ({ value: c.slug, label: c.name }))}
         selected={f.categories}
         onToggle={toggle("categories")}
       />
@@ -58,7 +60,7 @@ export function FiltersPanel() {
       <CheckGroup
         title="Brand"
         name="brand"
-        options={getBrands().map((b) => ({ value: b.slug, label: b.name }))}
+        options={brands.map((b) => ({ value: b.slug, label: b.name }))}
         selected={f.brands}
         onToggle={toggle("brands")}
       />

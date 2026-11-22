@@ -132,21 +132,6 @@ export function Navbar() {
                   </Link>
 
                   {/* Dropdown Toggle */}
-                  <button
-                    type="button"
-                    aria-label="Toggle shop menu"
-                    aria-expanded={megaOpen}
-                    aria-controls="mega-menu"
-                    onClick={() => setMegaOpen((value) => !value)}
-                    className="mr-1 rounded-lg p-2 text-muted-foreground transition-all duration-300 hover:bg-primary/10 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-                  >
-                    <ChevronDown
-                      className={cn(
-                        "size-3.5 transition-transform duration-300",
-                        megaOpen && "rotate-180",
-                      )}
-                    />
-                  </button>
                 </div>
               );
             }

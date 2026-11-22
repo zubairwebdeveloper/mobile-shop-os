@@ -1,15 +1,15 @@
 import { PageHeader } from "@/components/shared/page-header";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Card, CardContent } from "@/components/ui/card";
-import { getFaqs } from "@/services/catalog";
+import { getSiteFaqs } from "@/services/server/content";
 
 export const metadata = {
   title: "FAQ",
   description: "Answers about warranty, delivery, returns and support.",
 };
 
-export default function FaqPage() {
-  const faqs = getFaqs();
+export default async function FaqPage() {
+  const faqs = await getSiteFaqs();
   return (
     <>
       <PageHeader
@@ -20,6 +20,7 @@ export default function FaqPage() {
       <div className="container-page max-w-3xl py-10">
         <Card>
           <CardContent>
+            {faqs.length === 0 && <p className="text-muted-foreground">No FAQs have been published yet. Please contact the shop directly.</p>}
             <Accordion type="single" collapsible defaultValue="faq-0">
               {faqs.map((f, i) => (
                 <AccordionItem key={f.q} value={`faq-${i}`}>

@@ -10,7 +10,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { FiltersPanel } from "@/components/shop/filters-panel";
 import { ProductGrid } from "@/components/product/product-grid";
 import { SORT_OPTIONS } from "@/lib/constants/catalog";
-import { filterProducts, getAllProducts } from "@/services/catalog";
+import { filterProducts } from "@/services/catalog";
+import { useCatalogProducts } from "@/providers/catalog-provider";
 import { setSearch, setSort } from "@/store/slices/filters-slice";
 
 export function ShopClient() {
@@ -23,7 +24,8 @@ export function ShopClient() {
     if (q !== null) dispatch(setSearch(q));
   }, [q, dispatch]);
 
-  const products = useMemo(() => filterProducts(getAllProducts(), filters), [filters]);
+  const catalog = useCatalogProducts();
+  const products = useMemo(() => filterProducts(catalog, filters), [catalog, filters]);
 
   return (
     <div className="container-page grid gap-8 py-10 lg:grid-cols-[17rem_1fr]">

@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, BadgeCheck, BatteryCharging, Camera, Sparkles, Truck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { SITE } from "@/lib/constants/site";
+import { useSite } from "@/providers/tenant-provider";
 import { PhoneShowcase } from "@/components/three/phone-showcase";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +15,7 @@ const STATS = [
   { value: "48 h", label: "Nationwide delivery" },
 ];
 
-function PhoneMockup({ reduce }) {
+function PhoneMockup({ reduce, name }) {
   const float = reduce
     ? {}
     : { animate: { y: [0, -12, 0] }, transition: { duration: 6, repeat: Infinity, ease: "easeInOut" } };
@@ -39,7 +39,7 @@ function PhoneMockup({ reduce }) {
           <div className="h-full w-full overflow-hidden rounded-[1.9rem] bg-gradient-to-br from-primary via-[#1d3fa8] to-accent">
             <div className="flex h-full flex-col justify-between p-4 pt-10 text-white">
               <div>
-                <p className="font-display text-[10px] tracking-[0.3em] opacity-80">ZUBAIR MOBILE</p>
+                <p className="font-display text-[10px] tracking-[0.3em] uppercase opacity-80">{name}</p>
                 <p className="mt-2 font-heading text-2xl leading-tight font-extrabold">
                   Next-gen
                   <br />
@@ -83,6 +83,7 @@ function FloatingChip({ className, icon: Icon, label, delay, reduce }) {
 }
 
 export function Hero() {
+  const SITE = useSite();
   const reduce = useReducedMotion();
   const item = (i) =>
     reduce
@@ -103,7 +104,7 @@ export function Hero() {
         <div className="max-w-xl">
           <motion.div {...item(0)}>
             <Badge variant="mint" className="gap-1.5 px-3 py-1 text-[13px]">
-              <BadgeCheck /> Authorized smartphone retail
+              <BadgeCheck /> {SITE.tagline}
             </Badge>
           </motion.div>
           <motion.h1
@@ -140,7 +141,7 @@ export function Hero() {
           </motion.p>
         </div>
 
-        <PhoneShowcase fallback={<PhoneMockup reduce={reduce} />} />
+        <PhoneShowcase fallback={<PhoneMockup reduce={reduce} name={SITE.name} />} />
       </div>
     </section>
   );

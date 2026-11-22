@@ -37,6 +37,11 @@ const cartSlice = createSlice({
     removeCoupon(state) {
       state.coupon = null;
     },
+    // Login par server cart ke saath merge hone ke baad poori cart replace karta hai.
+    replaceCart(state, action) {
+      state.items = action.payload.items;
+      state.coupon = action.payload.coupon ?? null;
+    },
   },
   extraReducers: (builder) => {
     builder.addCase(hydrateFromStorage, (state, action) => {
@@ -50,5 +55,5 @@ const cartSlice = createSlice({
   },
 });
 
-export const { addItem, removeItem, setQty, clearCart, applyCoupon, removeCoupon } = cartSlice.actions;
+export const { addItem, removeItem, setQty, clearCart, applyCoupon, removeCoupon, replaceCart } = cartSlice.actions;
 export default cartSlice.reducer;
