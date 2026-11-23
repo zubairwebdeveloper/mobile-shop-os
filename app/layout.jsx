@@ -3,11 +3,13 @@ import { Inter, Manrope, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { AppProviders } from "@/providers/app-providers";
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
 import { AppShellFallback } from "@/components/layout/app-shell-fallback";
 import { TenantProvider } from "@/providers/tenant-provider";
 import { currentContext } from "@/lib/tenant/context";
 import { currentSite } from "@/lib/tenant/current-site";
 import { cn } from "@/lib/utils";
+import { ThemeProvider } from "@/components/theme-provider";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -55,6 +57,7 @@ export const viewport = {
 // Host se tenant resolve hota hai: shop, platform (SaaS landing/signup) ya "koi shop nahi".
 async function TenantBoundary({ children }) {
   const [ctx, site] = await Promise.all([currentContext(), currentSite()]);
+  if (ctx.kind === "none" && ctx.pathMode) notFound(); // /shop/<galat-slug> => asli 404
   if (ctx.kind === "none") {
     return (
       <Notice
@@ -107,12 +110,17 @@ export default function RootLayout({ children }) {
       suppressHydrationWarning
       className={cn(manrope.variable, inter.variable, spaceGrotesk.variable)}
     >
-      <body className="min-h-dvh">
-        <Suspense fallback={<AppShellFallback />}>
-          <TenantBoundary>
-            {children}
-          </TenantBoundary>
-        </Suspense>
+      <body className="min-h-dvh ">
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <Suspense fallback={<AppShellFallback />}>
+            <TenantBoundary>{children}</TenantBoundary>
+          </Suspense>
+        </ThemeProvider>
       </body>
     </html>
   );

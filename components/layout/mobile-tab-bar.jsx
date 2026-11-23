@@ -1,5 +1,7 @@
 "use client";
 
+import { useBase } from "@/providers/tenant-provider";
+import { withBase } from "@/lib/tenant/path-mode";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Heart, Home, ShoppingBag, Smartphone, User } from "lucide-react";
@@ -10,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 // Sirf mobile par neeche tab bar: Wishlist/Account jaise links header mein mobile par chhupe hote hain.
 export function MobileTabBar() {
+  const base = useBase();
   const pathname = usePathname();
   const ready = useHydrated();
   const { user } = useAuth();
@@ -18,11 +21,11 @@ export function MobileTabBar() {
   const signedIn = ready && !!user;
 
   const tabs = [
-    { label: "Home", href: "/", icon: Home, match: (p) => p === "/" },
+    { label: "Home", href: withBase(base, "/"), icon: Home, match: (p) => p === "/" || (base !== "" && p === base) },
     { label: "Shop", href: "/shop", icon: Smartphone, match: (p) => p.startsWith("/shop") || p.startsWith("/product") || p.startsWith("/categories") || p.startsWith("/brands") },
     { label: "Cart", href: "/cart", icon: ShoppingBag, count: cart, match: (p) => p.startsWith("/cart") || p.startsWith("/checkout") },
     { label: "Wishlist", href: "/account/wishlist", icon: Heart, count: wish, match: (p) => p.startsWith("/account/wishlist") },
-    { label: signedIn ? "Account" : "Sign in", href: signedIn ? "/account/profile" : "/login", icon: User, match: (p) => (p.startsWith("/account") && !p.startsWith("/account/wishlist")) || p === "/login" },
+    { label: signedIn ? "Account" : "Sign in", href: signedIn ? "/account/profile" : withBase(base, "/login"), icon: User, match: (p) => (p.startsWith("/account") && !p.startsWith("/account/wishlist")) || p === "/login" || p === `${base}/login` },
   ];
 
   return (

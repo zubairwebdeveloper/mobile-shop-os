@@ -1,3 +1,4 @@
+import { apiUrl } from "@/services/firebase/tenant-path";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 
 export class PlaceOrderError extends Error {
@@ -15,7 +16,7 @@ export async function placeOrder(payload) {
 
   let res;
   try {
-    res = await fetch("/api/orders", {
+    res = await fetch(apiUrl("/api/orders"), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify(payload),

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiUrl } from "@/services/firebase/tenant-path";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -53,7 +54,7 @@ export function TrackClient() {
     setError("");
     setOrder(null);
     try {
-      const res = await fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values) });
+      const res = await fetch(apiUrl("/api/track"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values) });
       const json = await res.json().catch(() => ({}));
       if (!json.ok) return setError(json.error ?? "Could not look up the order.");
       setOrder(json.order);

@@ -1,5 +1,7 @@
 "use client";
 
+import { useBase } from "@/providers/tenant-provider";
+import { withBase } from "@/lib/tenant/path-mode";
 import { useState } from "react";
 import Link from "next/link";
 import { Controller, useForm } from "react-hook-form";
@@ -16,6 +18,7 @@ import { isFirebaseConfigured } from "@/lib/firebase/config";
 import { forgotSchema } from "@/lib/validations/auth";
 
 export function ForgotForm() {
+  const base = useBase();
   const [sent, setSent] = useState(false);
   const {
     control,
@@ -39,7 +42,7 @@ export function ForgotForm() {
       title="Reset your password"
       description="Enter your email and we'll send you a reset link."
       footer={
-        <Link href="/login" className="font-semibold text-primary hover:underline">
+        <Link href={withBase(base, "/login")} className="font-semibold text-primary hover:underline">
           Back to sign in
         </Link>
       }

@@ -190,9 +190,9 @@ host("beta.shops.test"); sc=await m.currentContext(); site=m.buildSite(sc.tenant
 ok(site.theme==="violet"&&site.announcement.enabled&&site.announcement.text==="Eid sale: 10% off"&&site.announcement.ctaHref==="/deals","look reaches storefront");
 ok(site.name==="Beta Mobile Hub"&&site.logo&&site.payments.easypaisa.enabled,"appearance save keeps branding + payments");
 r=await m.saveBrandingAction(bb); ok(r.ok); sc=await m.currentContext(); ok(m.buildSite(sc.tenant).theme==="violet","branding save keeps theme");
-host("alpha.shops.test"); sc=await m.currentContext(); const as=m.buildSite(sc.tenant); ok(as.theme==="blue"&&!as.announcement.enabled,"new shops: default blue, no announcement (no hardcoded Zubair text)"); host("beta.shops.test");
+host("alpha.shops.test"); sc=await m.currentContext(); const as=m.buildSite(sc.tenant); ok(as.theme==="noir"&&!as.announcement.enabled,"new shops: default noir, no announcement (no hardcoded Zubair text)"); host("beta.shops.test");
 ok(m.buildSite(null).announcement.enabled,"legacy/default shop keeps default announcement");
-ok(m.themeCss("violet").includes("#6d28d9")&&m.themeCss("blue")==="","theme css");
+ok(m.themeCss("violet").includes("#6d28d9")&&m.themeCss("blue").includes("#2563eb")&&m.themeCss("noir").includes("#d4af37")&&m.themeCss("noir").includes("--background:#09090b"),"theme css");
 ok(!m.themeCss("</style><script>").includes("script"),"theme css never contains user input");
 eq(m.digitsTail("+92 300-1234567"),"3001234567"); ok(m.phoneMatches("0300 1234567","+923001234567")&&!m.phoneMatches("0300 1234567","03001234568")&&!m.phoneMatches("","")," phone match");
 DB["beta:orders"]={ b1:{tenantId:"beta",reference:"ZM-20261120-AB12",status:"shipped",statusHistory:[{status:"pending",at:new Date()},{status:"shipped",at:new Date()}],paymentMethod:"cod",paymentStatus:"unpaid",customer:{name:"Ali",phone:"0300 1234567",email:"a@b.pk"},address:{city:"Lahore"},items:[{name:"Phone X",qty:2,unitPrice:100}],totals:{total:200},createdAt:new Date()},
@@ -291,5 +291,30 @@ pr=m.proxy(req("/platform/shops/beta","shops.test")); eq(pr.status,307,"detail n
 CJ.set("zm_platform","x"); pr=m.proxy(req("/platform/shops/beta","shops.test")); eq(pr.rewrite,"/saas/platform/shops/beta"); pr=m.proxy(req("/platform/activity","shops.test")); eq(pr.rewrite,"/saas/platform/activity");
 pr=m.proxy(req("/platform/shops/../admin","shops.test")); eq(pr.status,404,"no path tricks"); pr=m.proxy(req("/platform/other","shops.test")); eq(pr.status,404); CJ.delete("zm_platform");
 pr=m.proxy(req("/shop","alpha.shops.test")); eq(pr.status,200);
+
+// ---- path-based storefront: /shop/<slug>/... on the platform host (free Vercel, no wildcard domain)
+CJ.clear();
+pr=m.proxy(req("/shop/alpha","shops.test")); eq(pr.rewrite,"/"); eq(pr.reqHeaders.get("x-zm-shop"),"alpha"); eq(pr.cookies.last.n,"zm_shop"); eq(pr.cookies.last.v,"alpha");
+pr=m.proxy(req("/shop/alpha/products","shops.test")); eq(pr.rewrite,"/shop");
+pr=m.proxy(req("/shop/alpha/products/iphone-15","shops.test")); eq(pr.rewrite,"/product/iphone-15");
+pr=m.proxy(req("/shop/alpha/categories/audio","shops.test")); eq(pr.rewrite,"/categories/audio");
+pr=m.proxy(req("/shop/alpha/cart","shops.test")); eq(pr.rewrite,"/cart");
+pr=m.proxy(req("/shop/alpha/saas/platform","shops.test")); eq(pr.status,404,"platform pages unreachable through a shop path");
+pr=m.proxy(req("/shop/alpha/platform","shops.test")); eq(pr.status,404);
+pr=m.proxy(req("/shop/www","shops.test")); eq(pr.status,404,"reserved slug is not a shop");
+pr=m.proxy(req("/shop/alpha/admin/orders","shops.test")); eq(pr.status,307); ok(pr.location.endsWith("/shop/alpha/admin/login"),"admin stays behind login");
+pr=m.proxy(req("/shop/alpha/api/ai/admin/insights","shops.test")); eq(pr.status,401);
+pr=m.proxy(req("/shop/alpha/admin/login","shops.test")); eq(pr.status,200); eq(pr.rewrite,"/admin/login");
+CJ.set("zm_admin","x"); pr=m.proxy(req("/shop/alpha/admin/orders","shops.test")); eq(pr.status,200); eq(pr.headers.get("Cache-Control"),"no-store"); CJ.delete("zm_admin");
+CJ.set("zm_shop","alpha"); pr=m.proxy(req("/cart","shops.test")); eq(pr.status,200); eq(pr.reqHeaders.get("x-zm-shop"),"alpha","cookie keeps un-prefixed links inside the shop");
+pr=m.proxy(req("/","shops.test")); eq(pr.rewrite,"/saas","platform landing wins over the shop cookie"); pr=m.proxy(req("/login","shops.test")); eq(pr.rewrite,"/saas/login");
+pr=m.proxy(req("/admin/orders","shops.test")); eq(pr.status,307); ok(pr.location.endsWith("/admin/login")); CJ.delete("zm_shop");
+const spoof=req("/signup","shops.test"); spoof.headers.set("x-zm-shop","alpha"); pr=m.proxy(spoof); ok(!pr.reqHeaders.has("x-zm-shop"),"client-sent shop header is stripped");
+const spoof2=req("/shop","alpha.shops.test"); spoof2.headers.set("x-zm-shop","beta"); pr=m.proxy(spoof2); ok(!pr.reqHeaders.has("x-zm-shop"));
+host("shops.test"); globalThis.__shop="alpha"; c=await m.currentContext(); ok(c.kind==="tenant"&&c.tenant.id==="alpha"&&c.base==="/shop/alpha","resolved by slug");
+globalThis.__shop="no-such-shop"; c=await m.currentContext(); eq(c.kind,"none"); ok(c.pathMode,"unknown slug => 404 path");
+globalThis.__shop="Bad Slug!"; c=await m.currentContext(); eq(c.kind,"platform","invalid slug is ignored");
+host("alpha.shops.test"); globalThis.__shop="beta"; c=await m.currentContext(); eq(c.tenant.id,"alpha","header is ignored on shop hosts");
+delete globalThis.__shop; host("shops.test");
 console.log("tenant-saas OK",n);
 });

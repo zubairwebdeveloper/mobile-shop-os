@@ -6,7 +6,7 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ProductImage } from "@/components/product/product-image";
+import { CartThumb } from "@/components/cart/cart-thumb";
 import { removeItem, setQty } from "@/store/slices/cart-slice";
 import { formatPrice, formatStorage } from "@/lib/utils/format";
 import { getBrandName } from "@/services/catalog";
@@ -19,14 +19,14 @@ export function CartLine({ item }) {
   const atMax = item.qty >= item.maxStock;
 
   return (
-    <Card className="flex-row items-center gap-4 p-4 sm:gap-6 sm:p-5">
+    <Card className="flex-row items-center gap-4 border-0 bg-card p-3 shadow-none ring-1 ring-border sm:gap-6 sm:p-4">
       <Link href={`/product/${item.slug}`} className="w-24 shrink-0 sm:w-28" aria-label={item.name}>
-        <ProductImage shape={item.shape} color={item.colorHex} label={item.name} className="rounded-xl" />
+        <CartThumb item={item} className="rounded-xl" />
       </Link>
 
       <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-1">
-          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{getBrandName(item.brand)}</p>
+          <p className="text-xs text-muted-foreground">{getBrandName(item.brand)}</p>
           <Link href={`/product/${item.slug}`} className="block font-heading font-bold hover:text-primary">
             {item.name}
           </Link>
@@ -35,7 +35,7 @@ export function CartLine({ item }) {
         </div>
 
         <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
-          <div className="flex items-center gap-1 rounded-lg border bg-card" role="group" aria-label={`Quantity for ${item.name}`}>
+          <div className="flex items-center gap-1 rounded-full border bg-card" role="group" aria-label={`Quantity for ${item.name}`}>
             <Button
               variant="ghost"
               size="icon-sm"

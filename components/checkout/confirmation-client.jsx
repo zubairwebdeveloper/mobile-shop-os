@@ -1,5 +1,7 @@
 "use client";
 
+import { useBase } from "@/providers/tenant-provider";
+import { withBase } from "@/lib/tenant/path-mode";
 import Link from "next/link";
 import { useSelector } from "react-redux";
 import { CheckCircle2, ClipboardList, Info } from "lucide-react";
@@ -14,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { useHydrated } from "@/hooks/use-hydrated";
 
 export function ConfirmationClient() {
+  const base = useBase();
   const { last: order, hydrated: storeReady } = useSelector((state) => state.orders);
   const hydrated = useHydrated() && storeReady;
 
@@ -144,7 +147,7 @@ export function ConfirmationClient() {
         <Link href="/shop" className={cn(buttonVariants({ size: "lg" }))}>
           Continue shopping
         </Link>
-        <Link href="/" className={cn(buttonVariants({ size: "lg", variant: "outline" }))}>
+        <Link href={withBase(base, "/")} className={cn(buttonVariants({ size: "lg", variant: "outline" }))}>
           Back to home
         </Link>
       </div>

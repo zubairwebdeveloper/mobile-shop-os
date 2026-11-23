@@ -4,7 +4,7 @@ import { SectionHeading } from "@/components/shared/section-heading";
 
 export function ProductSection({ id, eyebrow, title, description, href, products, limit = 4 }) {
   return (
-    <section className="container-page mt-24" aria-labelledby={id}>
+    <section className="container-page mt-16 sm:mt-20" aria-labelledby={id}>
       <Reveal>
         <SectionHeading id={id} eyebrow={eyebrow} title={title} description={description} href={href} />
       </Reveal>

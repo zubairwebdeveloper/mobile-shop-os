@@ -5,9 +5,9 @@ import { formatPrice } from "@/lib/utils/format";
 
 export function OrderSummary({ totals, coupon, title = "Order summary", children, footer }) {
   return (
-    <Card className="h-fit lg:sticky lg:top-24">
+    <Card className="h-fit border-0 bg-muted/60 shadow-none lg:sticky lg:top-24">
       <CardHeader>
-        <CardTitle className="text-xl">{title}</CardTitle>
+        <CardTitle className="text-lg">{title}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <dl className="space-y-3">
@@ -28,7 +28,7 @@ export function OrderSummary({ totals, coupon, title = "Order summary", children
         </dl>
 
         {totals.shipping > 0 && totals.amountToFreeShipping > 0 && (
-          <p className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+          <p className="flex items-start gap-2 rounded-xl bg-card p-3 text-xs text-muted-foreground">
             <Truck className="mt-0.5 size-4 shrink-0 text-accent" />
             Add {formatPrice(totals.amountToFreeShipping)} more for free delivery.
           </p>
@@ -37,7 +37,7 @@ export function OrderSummary({ totals, coupon, title = "Order summary", children
         <Separator />
         <div className="flex items-baseline justify-between">
           <span className="font-heading font-bold">Total</span>
-          <span className="font-display text-2xl font-bold">{formatPrice(totals.total)}</span>
+          <span className="font-display text-3xl font-bold tracking-tight">{formatPrice(totals.total)}</span>
         </div>
         {children}
       </CardContent>

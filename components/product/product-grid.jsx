@@ -13,7 +13,7 @@ export function ProductGrid({ products, className, columns = "lg:grid-cols-3 xl:
     );
   }
   return (
-    <div className={cn("grid grid-cols-1 gap-5 min-[480px]:grid-cols-2", columns, className)}>
+    <div className={cn("grid grid-cols-2 gap-3 sm:gap-5", columns, className)}>
       {products.map((p) => (
         <ProductCard key={p.id} product={p} />
       ))}

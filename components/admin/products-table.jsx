@@ -1,5 +1,6 @@
 "use client";
 
+import { apiUrl } from "@/services/firebase/tenant-path";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
@@ -93,7 +94,7 @@ function ProductFormDialog({ product, categories, onClose }) {
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const res = await fetch(apiUrl("/api/admin/upload"), { method: "POST", body: fd });
       const out = await res.json().catch(() => ({ ok: false, error: "Upload failed." }));
       if (!out.ok) return toast.error(out.error);
       setValue(`images.${i}.url`, out.url, { shouldValidate: true, shouldDirty: true });

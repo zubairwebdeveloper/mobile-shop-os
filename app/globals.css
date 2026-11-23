@@ -1,123 +1,75 @@
-
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* ==========================================
-   DARK MODE
-========================================== */
-
 @custom-variant dark (&:is(.dark *));
 
-/* ==========================================
-   ZUBAIR MOBILE DESIGN TOKENS
-   Primary Dark: #101827
-   Background: #F4F6FA
-   Electric Blue: #2563EB
-   Mint: #16A085
-========================================== */
-
+/* ZUBAIR MOBILE design tokens
+   Primary Dark #101827 | Primary Light #F4F6FA | Electric Blue #2563EB
+   Mint #16A085 | Slate #64748B | Border #E2E8F0 */
 :root {
   --radius: 0.875rem;
 
   --background: #f4f6fa;
   --foreground: #101827;
-
   --card: #ffffff;
   --card-foreground: #101827;
-
   --popover: #ffffff;
   --popover-foreground: #101827;
-
   --primary: #2563eb;
   --primary-foreground: #ffffff;
-
   --secondary: #e9edf5;
   --secondary-foreground: #101827;
-
   --muted: #eaeef5;
   --muted-foreground: #64748b;
-
   --accent: #16a085;
   --accent-foreground: #ffffff;
-
   --destructive: #dc2626;
-
   --border: #e2e8f0;
   --input: #d5dce8;
   --ring: #2563eb;
-
   --brand-dark: #101827;
-
-  color-scheme: light;
 }
-
-/* ==========================================
-   DARK THEME
-========================================== */
 
 .dark {
   --background: #0b1220;
   --foreground: #f4f6fa;
-
   --card: #101827;
   --card-foreground: #f4f6fa;
-
   --popover: #121c2e;
   --popover-foreground: #f4f6fa;
-
   --primary: #3b82f6;
   --primary-foreground: #ffffff;
-
   --secondary: #182235;
   --secondary-foreground: #f4f6fa;
-
   --muted: #162033;
   --muted-foreground: #94a3b8;
-
   --accent: #1abc9c;
   --accent-foreground: #04231c;
-
   --destructive: #ef4444;
-
   --border: #1f2c44;
   --input: #2a3a57;
   --ring: #3b82f6;
-
-  color-scheme: dark;
 }
-
-/* ==========================================
-   TAILWIND THEME CONFIGURATION
-========================================== */
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
-
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
-
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-
   --color-destructive: var(--destructive);
-
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-
   --color-brand-dark: var(--brand-dark);
 
   --radius-sm: calc(var(--radius) - 6px);
@@ -130,52 +82,21 @@
   --font-heading: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
 
-  --shadow-soft:
-    0 1px 2px rgb(16 24 39 / 0.05),
-    0 8px 24px -8px rgb(16 24 39 / 0.12);
-
-  --shadow-glow:
-    0 10px 40px -10px rgb(37 99 235 / 0.45);
+  --shadow-soft: 0 1px 2px rgb(16 24 39 / 0.05), 0 8px 24px -8px rgb(16 24 39 / 0.12);
+  --shadow-glow: 0 10px 40px -10px rgb(37 99 235 / 0.45);
 }
 
-/* ==========================================
-   BASE STYLES
-========================================== */
-
 @layer base {
-  *,
-  *::before,
-  *::after {
+  * {
     @apply border-border outline-ring/50;
   }
 
   html {
     scroll-behavior: smooth;
-    scrollbar-gutter: stable;
   }
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-
-  button,
-  input,
-  textarea,
-  select {
-    font: inherit;
-  }
-
-  button,
-  a {
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  img,
-  video {
-    max-width: 100%;
   }
 
   h1,
@@ -185,171 +106,32 @@
     @apply font-heading tracking-tight;
   }
 
-  ::selection {
-    background: rgb(37 99 235 / 0.18);
-    color: var(--foreground);
-  }
-
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: #94a3b8 transparent;
-  }
-
-  *::-webkit-scrollbar {
-    width: 7px;
-    height: 7px;
-  }
-
-  *::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  *::-webkit-scrollbar-thumb {
-    background: #94a3b8;
-    border-radius: 999px;
-  }
-
-  *::-webkit-scrollbar-thumb:hover {
-    background: #64748b;
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
-
-/* ==========================================
-   ADMIN RESPONSIVE SAFEGUARDS
-
-   These classes are added to AdminShell JSX.
-========================================== */
-
-.admin-desktop-sidebar {
-  display: none;
-}
-
-.admin-mobile-header {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-}
-
-.admin-mobile-navigation {
-  display: flex;
-  flex-wrap: nowrap;
-  width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-
-.admin-main-content {
-  min-width: 0;
-  width: 100%;
-  flex: 1;
-}
-
-/* ==========================================
-   TABLET AND DESKTOP
-========================================== */
-
-@media (min-width: 768px) {
-  .admin-desktop-sidebar {
-    display: flex !important;
-    width: 260px;
-    min-width: 260px;
-    max-width: 260px;
-    flex-shrink: 0;
-  }
-
-  .admin-mobile-header {
-    display: none !important;
-  }
-
-  .admin-mobile-navigation {
-    display: none !important;
-  }
-
-  .admin-main-content {
-    width: calc(100% - 260px);
-    min-width: 0;
-  }
-}
-
-/* ==========================================
-   LARGE DESKTOP
-========================================== */
-
-@media (min-width: 1280px) {
-  .admin-desktop-sidebar {
-    width: 270px;
-    min-width: 270px;
-    max-width: 270px;
-  }
-
-  .admin-main-content {
-    width: calc(100% - 270px);
-  }
-}
-
-/* ==========================================
-   MOBILE NAVIGATION
-========================================== */
-
-@media (max-width: 767px) {
-  .admin-desktop-sidebar {
-    display: none !important;
-  }
-
-  .admin-mobile-header {
-    display: flex !important;
-  }
-
-  .admin-mobile-navigation {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    white-space: nowrap;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-
-  .admin-mobile-navigation::-webkit-scrollbar {
-    display: none;
-  }
-
-  .admin-main-content {
-    width: 100%;
-    min-width: 0;
-  }
-}
-
-/* ==========================================
-   SMALL MOBILE
-========================================== */
-
-@media (max-width: 480px) {
-  .admin-main-content {
-    padding: 1rem;
-  }
-}
-
-/* ==========================================
-   CONTAINER UTILITY
-========================================== */
 
 @utility container-page {
   margin-inline: auto;
   width: 100%;
   max-width: 80rem;
   padding-inline: 1rem;
-
   @media (min-width: 640px) {
     padding-inline: 1.5rem;
   }
-
   @media (min-width: 1024px) {
     padding-inline: 2rem;
   }
 }
-
-/* ==========================================
-   BRAND TEXT UTILITY
-========================================== */
 
 @utility text-gradient-brand {
   background-image: linear-gradient(90deg, #2563eb, #16a085);
@@ -358,17 +140,265 @@
   color: transparent;
 }
 
+/* Storefront theme "noir" poori site dark kar deta hai; admin panel (aur uske dialogs/menus jo body mein portal hote hain)
+   apna purana palette rakhta hai. `body:has(.admin-surface)` body par variables set karta hai, isliye portals bhi cover hote hain. */
+body:has(.admin-surface) {
+  --background: #f4f6fa; --foreground: #101827; --card: #ffffff; --card-foreground: #101827;
+  --popover: #ffffff; --popover-foreground: #101827; --secondary: #e9edf5; --secondary-foreground: #101827;
+  --muted: #eaeef5; --muted-foreground: #64748b; --accent: #16a085; --accent-foreground: #ffffff;
+  --destructive: #dc2626; --border: #e2e8f0; --input: #d5dce8; --brand-dark: #101827;
+}
+.dark body:has(.admin-surface) {
+  --background: #0b1220; --foreground: #f4f6fa; --card: #101827; --card-foreground: #f4f6fa;
+  --popover: #121c2e; --popover-foreground: #f4f6fa; --secondary: #182235; --secondary-foreground: #f4f6fa;
+  --muted: #162033; --muted-foreground: #94a3b8; --accent: #1abc9c; --accent-foreground: #04231c;
+  --destructive: #ef4444; --border: #1f2c44; --input: #2a3a57; --brand-dark: #101827;
+}
+
+
+
 /* ==========================================
-   ACCESSIBILITY
+   ZUBAIR MOBILE - GLOBAL MOTION SYSTEM
 ========================================== */
+
+/* ---------- Keyframes ---------- */
+
+@keyframes gold-pulse {
+  0%, 100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes gold-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes snake-flow {
+  from { background-position: 0 0; }
+  to { background-position: 0 200%; }
+}
+
+@keyframes snake-flow-x {
+  from { background-position: 0 0; }
+  to { background-position: 200% 0; }
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes soft-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes border-glow {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.7; }
+}
+
+@keyframes dot-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.7);
+    opacity: 0.5;
+  }
+}
+
+/* ---------- Utility classes ---------- */
+
+.animate-gold-pulse {
+  animation: gold-pulse 3s ease-in-out infinite;
+}
+
+.animate-shimmer {
+  background-image: linear-gradient(
+    110deg,
+    transparent 20%,
+    color-mix(in srgb, var(--primary) 18%, white) 50%,
+    transparent 80%
+  );
+  background-size: 200% 100%;
+  animation: gold-shimmer 2.5s linear infinite;
+}
+
+.animate-float {
+  animation: float-slow 5s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: soft-spin 14s linear infinite;
+}
+
+.animate-fade-up {
+  animation: fade-up 0.6s ease-out both;
+}
+
+.animate-scale-in {
+  animation: scale-in 0.35s ease-out both;
+}
+
+.animate-border-glow {
+  animation: border-glow 3s ease-in-out infinite;
+}
+
+.animate-dot-pulse {
+  animation: dot-pulse 2s ease-in-out infinite;
+}
+
+/* ---------- Premium hover ---------- */
+
+.hover-lift {
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+
+@media (hover: hover) {
+  .hover-lift:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 14px 35px -16px color-mix(in srgb, var(--primary) 28%, transparent);
+    border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+  }
+}
+
+.hover-gold {
+  transition:
+    color 0.25s ease,
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+@media (hover: hover) {
+  .hover-gold:hover {
+    box-shadow: 0 0 24px color-mix(in srgb, var(--primary) 12%, transparent);
+  }
+}
+
+/* ---------- Gold ring ---------- */
+
+.gold-ring {
+  position: relative;
+  isolation: isolate;
+}
+
+.gold-ring::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+@media (hover: hover) {
+  .gold-ring:hover::after {
+    opacity: 1;
+  }
+}
+
+/* ---------- Scrollbar snake ---------- */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  background-image: linear-gradient(
+    180deg,
+    var(--primary),
+    var(--primary) 35%,
+    color-mix(in srgb, var(--primary) 40%, white) 50%,
+    var(--primary) 65%,
+    var(--primary)
+  );
+  background-size: 100% 200%;
+  animation: snake-flow 2.6s linear infinite;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  animation: none;
+  background-image: linear-gradient(180deg, var(--primary), var(--primary));
+}
+
+/* ---------- Scroll progress ---------- */
+
+.scroll-snake {
+  background-image: linear-gradient(
+    90deg,
+    var(--primary) 0%,
+    var(--primary) 35%,
+    color-mix(in srgb, var(--primary) 35%, white) 50%,
+    var(--primary) 65%,
+    var(--primary) 100%
+  );
+  background-size: 200% 100%;
+  animation: snake-flow-x 2.2s linear infinite;
+}
+
+/* ---------- Selection ---------- */
+
+::selection {
+  background: color-mix(in srgb, var(--primary) 30%, transparent);
+  color: inherit;
+}
+
+/* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
+

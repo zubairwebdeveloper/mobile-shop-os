@@ -1,5 +1,7 @@
 "use client";
 
+import { useBase } from "@/providers/tenant-provider";
+import { withBase } from "@/lib/tenant/path-mode";
 import Link from "next/link";
 import { useSelector } from "react-redux";
 import { GitCompareArrows, Heart, ShoppingBag, User } from "lucide-react";
@@ -11,10 +13,12 @@ import { NotificationBell } from "@/components/account/notification-bell";
 
 function Badge({ count }) {
   if (!count) return null;
+  // key=count: har badlav par badge ek baar "pop" karta hai (reduced motion mein CSS animation band).
   return (
     <span
+      key={count}
       aria-hidden="true"
-      className="absolute -top-0.5 -right-0.5 grid min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[10px] leading-[18px] font-bold text-primary-foreground"
+      className="absolute -top-0.5 -right-0.5 grid min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[10px] leading-[18px] font-bold text-primary-foreground motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-300"
     >
       {count > 99 ? "99+" : count}
     </span>
@@ -22,6 +26,7 @@ function Badge({ count }) {
 }
 
 export function HeaderActions() {
+  const base = useBase();
   const ready = useHydrated();
   const cartCount = useSelector((s) => (ready && s.cart.hydrated ? s.cart.items.reduce((n, i) => n + i.qty, 0) : 0));
   const wishCount = useSelector((s) => (ready && s.wishlist.hydrated ? s.wishlist.ids.length : 0));
@@ -34,7 +39,7 @@ export function HeaderActions() {
     { label: "Compare", href: "/compare", icon: GitCompareArrows, count: compareCount, hideOnMobile: true },
     { label: "Wishlist", href: "/account/wishlist", icon: Heart, count: wishCount, hideOnMobile: true },
     { label: "Cart", href: "/cart", icon: ShoppingBag, count: cartCount, hideOnMobile: false },
-    { label: signedIn ? "My account" : "Sign in", href: signedIn ? "/account/profile" : "/login", icon: User, count: 0, hideOnMobile: true },
+    { label: signedIn ? "My account" : "Sign in", href: signedIn ? "/account/profile" : withBase(base, "/login"), icon: User, count: 0, hideOnMobile: true },
   ];
 
   return (

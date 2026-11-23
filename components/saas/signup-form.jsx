@@ -27,8 +27,7 @@ export function SignupForm({ rootDomain }) {
   async function onSubmit(values) {
     const res = await signupAction(values);
     if (!res.ok) return toast.error(res.error);
-    const port = window.location.port ? `:${window.location.port}` : "";
-    setDone(`${window.location.protocol}//${res.host}${port}/admin/login`);
+    setDone(`${window.location.origin}/shop/${res.tenantId}/admin/login`);
   }
 
   if (done) {
@@ -84,7 +83,7 @@ export function SignupForm({ rootDomain }) {
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor="su-slug">Shop address</FieldLabel>
                     <Input {...field} id="su-slug" aria-invalid={fieldState.invalid} disabled={isSubmitting} autoCapitalize="none" />
-                    <FieldDescription>{field.value || "your-shop"}.{rootDomain}</FieldDescription>
+                    <FieldDescription>Store link: /shop/{field.value || "your-shop"}</FieldDescription>
                     {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                   </Field>
                 )}

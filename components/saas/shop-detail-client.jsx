@@ -19,6 +19,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PLAN_IDS, PLANS } from "@/lib/saas/plans";
+import { shopBase } from "@/lib/tenant/path-mode";
 import { tenantPaymentSchema, tenantProfileSchema } from "@/lib/validations/tenant";
 
 const TONE = { active: "default", trial: "secondary", suspended: "destructive" };
@@ -231,7 +232,8 @@ function DomainsCard({ tenant, rootDomain }) {
       </CardHeader>
       <CardContent className="space-y-3">
         <ul className="space-y-1 text-sm">
-          <li>{tenant.slug}.{rootDomain} <Badge variant="secondary">default</Badge></li>
+          <li><span className="font-mono">{shopBase(tenant.slug)}</span> <Badge variant="secondary">store link (active)</Badge></li>
+          <li className="text-muted-foreground">{tenant.slug}.{rootDomain} <Badge variant="outline">subdomain - needs your own wildcard domain</Badge></li>
           {tenant.domains.filter((d) => d !== `${tenant.slug}.${rootDomain}`).map((d) => (
             <li key={d} className="flex items-center gap-2">
               {d}
@@ -309,7 +311,17 @@ export function ShopDetailClient({ detail, rootDomain }) {
   const { run, busy } = useRun();
   const [plan, setPlan] = useState(tenant.plan);
   const [paidUntil, setPaidUntil] = useState(tenant.paidUntil ? tenant.paidUntil.slice(0, 10) : "");
-  const shopUrl = typeof window === "undefined" ? "" : `${window.location.protocol}//${tenant.slug}.${rootDomain}${window.location.port ? `:${window.location.port}` : ""}`;
+  const storePath = shopBase(tenant.slug);
+  const adminPath = `${storePath}/admin/login`;
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${storePath}`);
+      toast.success("Store link copied.");
+    } catch {
+      toast.error("Could not copy. Copy the address manually.");
+    }
+  }
   const limits = plan_.limits ?? { staff: 0, ordersPerMonth: 0 };
 
   return (
@@ -320,12 +332,11 @@ export function ShopDetailClient({ detail, rootDomain }) {
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold">
             {tenant.name} <Badge variant={TONE[tenant.status] ?? "secondary"}>{tenant.status}</Badge>
           </h1>
-          {shopUrl && (
-            <div className="flex gap-4 text-sm">
-              <a className="text-primary underline" href={shopUrl} target="_blank" rel="noreferrer">Open shop</a>
-              <a className="text-primary underline" href={`${shopUrl}/admin/login`} target="_blank" rel="noreferrer">Open shop admin</a>
-            </div>
-          )}
+          <div className="flex flex-wrap gap-4 text-sm">
+            <Link className="text-primary underline" href={storePath} target="_blank" rel="noreferrer">Open shop</Link>
+            <Link className="text-primary underline" href={adminPath} target="_blank" rel="noreferrer">Open shop admin</Link>
+            <button type="button" className="text-primary underline" onClick={copyLink}>Copy store link</button>
+          </div>
         </div>
       </div>
 
@@ -334,7 +345,7 @@ export function ShopDetailClient({ detail, rootDomain }) {
           <CardTitle>Overview</CardTitle>
         </CardHeader>
         <CardContent>
-          <Row label="Address">{tenant.slug}.{rootDomain}</Row>
+          <Row label="Store link"><span className="font-mono">{storePath}</span></Row>
           <Row label="Created">{day(tenant.createdAt)}</Row>
           <Row label="Plan now">{plan_.effectiveId ? PLANS[plan_.effectiveId]?.name : "Suspended"}{plan_.trial ? ` (trial, ${plan_.daysLeft} days left)` : ""}{plan_.expired ? " (expired, on Starter limits)" : ""}</Row>
           <Row label="Trial ends">{day(tenant.trialEndsAt)}</Row>

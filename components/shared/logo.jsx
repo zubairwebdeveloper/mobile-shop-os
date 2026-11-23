@@ -3,16 +3,18 @@
 import Link from "next/link";
 import { Smartphone } from "lucide-react";
 import { useSite } from "@/providers/tenant-provider";
+import { withBase } from "@/lib/tenant/path-mode";
 import { cn } from "@/lib/utils";
 
 // Shop ka naam/logo tenant branding se (har shop ka apna). Naam ka pehla lafz bara, baqi chhota accent line mein.
 export function Logo({ className, onClick, onDark = false }) {
   const site = useSite();
+  const homeHref = withBase(site.base, "/");
   const name = (site.shortName || site.name || "").trim();
   const [first, ...rest] = name.split(/\s+/);
   return (
     <Link
-      href="/"
+      href={homeHref}
       onClick={onClick}
       aria-label={`${name} home`}
       className={cn("group inline-flex items-center gap-2.5", onDark && "text-white", className)}

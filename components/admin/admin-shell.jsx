@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, Boxes, LayoutDashboard, LogOut, Package, ShieldCheck, ShoppingBag, Smartphone, Store, Truck, Wrench, ClipboardList, Sparkles, LifeBuoy, Repeat, Star, Users, ScrollText, Tag, HelpCircle, Newspaper, Settings, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSite } from "@/providers/tenant-provider";
+import { withBase } from "@/lib/tenant/path-mode";
 import { cn } from "@/lib/utils";
 import { ROUTE_PERMISSIONS, ROLE_LABELS } from "@/lib/auth/rbac";
 import { logoutAction } from "@/app/admin/login/actions";
@@ -77,7 +78,7 @@ export function AdminShell({ children, lowStockCount = 0, permissions = [], user
                 </Link>
               );
             })}
-            <Link href="/" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Link href={withBase(site.base, "/")} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold whitespace-nowrap text-muted-foreground hover:bg-muted hover:text-foreground">
               <Store className="size-4" /> View store
             </Link>
           </nav>

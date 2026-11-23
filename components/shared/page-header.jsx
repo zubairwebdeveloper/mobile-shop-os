@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HomeLink } from "@/components/shared/home-link";
 import { ChevronRight } from "lucide-react";
 
 export function PageHeader({ title, description, crumbs = [], children }) {
@@ -6,9 +7,9 @@ export function PageHeader({ title, description, crumbs = [], children }) {
     <div className="border-b bg-[radial-gradient(60%_100%_at_20%_0%,rgb(37_99_235/0.08),transparent)]">
       <div className="container-page py-10 sm:py-14">
         <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-          <Link href="/" className="hover:text-foreground">
+          <HomeLink className="hover:text-foreground">
             Home
-          </Link>
+          </HomeLink>
           {crumbs.map((c) => (
             <span key={c.label} className="flex items-center gap-1">
               <ChevronRight className="size-3.5" />

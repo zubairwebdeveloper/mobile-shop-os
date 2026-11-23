@@ -1,5 +1,7 @@
 "use client";
 
+import { useBase } from "@/providers/tenant-provider";
+import { withBase } from "@/lib/tenant/path-mode";
 import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,6 +23,7 @@ import { uploadAvatar, validateAvatar } from "@/services/firebase/storage";
 
 export function ProfileClient() {
   const router = useRouter();
+  const base = useBase();
   const { user } = useAuth();
   const fileRef = useRef(null);
   const [photoURL, setPhotoURL] = useState(user.photoURL ?? null);
@@ -83,7 +86,7 @@ export function ProfileClient() {
 
   async function signOut() {
     await signOutUser();
-    router.replace("/");
+    router.replace(withBase(base, "/"));
   }
 
   return (

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { GitCompareArrows, Heart, MessageCircle, Minus, Plus, RotateCw, Share2, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { GitCompareArrows, Heart, MessageCircle, Minus, Plus, Share2, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { useSite } from "@/providers/tenant-provider";
 import { useSelector } from "react-redux";
@@ -59,6 +59,8 @@ export function ProductDetail({ product }) {
   const [view, setView] = useState("front");
   const [zoom, setZoom] = useState(null);
   const [qty, setQty] = useState(1);
+  const buyRef = useRef(null);
+  const [buyVisible, setBuyVisible] = useState(true);
   const { addToCart, toggleWish, toggleComparison } = useShoppingActions();
   const ready = useHydrated();
   const wishedStored = useSelector((s) => s.wishlist.ids.includes(product.id));
@@ -71,6 +73,15 @@ export function ProductDetail({ product }) {
   const price = variantPrice(product, ram, storage);
   const gallery = product.images ?? [];
   const [imgIndex, setImgIndex] = useState(0);
+
+  // Mobile: asli "Add to cart" screen se bahar jaye to neeche chipka hua buy bar dikhao.
+  useEffect(() => {
+    const el = buyRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setBuyVisible(e.isIntersecting), { rootMargin: "0px 0px -64px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const onMove = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -103,7 +114,7 @@ export function ProductDetail({ product }) {
       {/* Gallery */}
       <div className="lg:sticky lg:top-24 lg:self-start">
         <div
-          className="relative cursor-zoom-in overflow-hidden rounded-3xl border bg-card"
+          className="relative cursor-zoom-in overflow-hidden rounded-3xl bg-muted/60"
           onMouseMove={onMove}
           onMouseLeave={() => setZoom(null)}
         >
@@ -115,15 +126,15 @@ export function ProductDetail({ product }) {
                 : { transform: "scale(1)" }
             }
           >
-            <ProductPhoto product={product} src={gallery.length ? gallery[imgIndex] : undefined} colorHex={color.hex} view={view} label={`${product.name} ${gallery.length ? `photo ${imgIndex + 1}` : `${view} view`}`} className="aspect-[5/6]" />
+            <ProductPhoto product={product} src={gallery.length ? gallery[imgIndex] : undefined} colorHex={color.hex} view={view} label={`${product.name} ${gallery.length ? `photo ${imgIndex + 1}` : `${view} view`}`} className="aspect-[5/6] bg-transparent" />
           </div>
           {product.badge && <Badge className="absolute top-4 left-4">{product.badge}</Badge>}
-          <p className="pointer-events-none absolute right-4 bottom-4 rounded-full bg-background/80 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
+          <p className="pointer-events-none absolute right-4 bottom-4 hidden rounded-full bg-background/80 px-3 py-1 text-xs text-muted-foreground backdrop-blur lg:block">
             Hover to zoom
           </p>
         </div>
         {gallery.length > 1 && (
-          <div className="mt-4 grid grid-cols-4 gap-3" role="group" aria-label="Product photos">
+          <div className="mt-3 grid grid-cols-5 gap-2 sm:gap-3" role="group" aria-label="Product photos">
             {gallery.map((url, i) => (
               <button
                 key={url}
@@ -163,12 +174,12 @@ export function ProductDetail({ product }) {
       </div>
 
       {/* Info */}
-      <div className="space-y-7">
+      <div className="space-y-6">
         <div>
-          <p className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
+          <p className="text-sm text-muted-foreground">
             {product.brandName || prettifySlug(product.brand)} &middot; {product.condition}
           </p>
-          <h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">{product.name}</h2>
+          <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-balance sm:text-4xl">{product.name}</h2>
           <RatingStars rating={product.rating} count={product.reviewCount} className="mt-3" size="size-4" />
           {product.summary && <p className="mt-4 text-muted-foreground">{product.summary}</p>}
           {product.highlights.length > 0 && (
@@ -213,8 +224,8 @@ export function ProductDetail({ product }) {
         <OptionGroup legend="Storage" options={product.storageOptions} value={storage} onChange={setStorage} format={formatStorage} />
         <OptionGroup legend="RAM" options={product.ramOptions} value={ram} onChange={setRam} format={(v) => `${v}GB`} />
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 rounded-lg border bg-card" role="group" aria-label="Quantity">
+        <div ref={buyRef} className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1 rounded-full border bg-card" role="group" aria-label="Quantity">
             <Button variant="ghost" size="icon" aria-label="Decrease quantity" disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))}>
               <Minus />
             </Button>
@@ -227,7 +238,7 @@ export function ProductDetail({ product }) {
           </div>
           <Button
             size="lg"
-            className="flex-1 sm:flex-none sm:px-10"
+            className="flex-1 rounded-full sm:flex-none sm:px-10"
             disabled={product.stock <= 0}
             onClick={() => addToCart(product, { colorIndex, ram, storage }, qty)}
           >
@@ -242,7 +253,7 @@ export function ProductDetail({ product }) {
           >
             <Heart className={cn(wished && "fill-destructive text-destructive")} /> {wished ? "Saved" : "Wishlist"}
           </Button>
-          {product.category === "smartphones" && (
+          {(product.category === "smartphones" || product.shape === "phone") && (
             <Button
               size="lg"
               variant="outline"
@@ -271,13 +282,30 @@ export function ProductDetail({ product }) {
             <ShieldCheck className="size-4 text-accent" /> {product.warranty || "Warranty included"}
           </li>
           <li className="flex items-center gap-2">
-            <Truck className="size-4 text-accent" /> Nationwide delivery
+            <Truck className="size-4 text-accent" /> Track your order online
           </li>
-          <li className="flex items-center gap-2">
-            <RotateCw className="size-4 text-accent" /> 7-day returns
-          </li>
+          {waLink && (
+            <li className="flex items-center gap-2">
+              <MessageCircle className="size-4 text-accent" /> Support on WhatsApp
+            </li>
+          )}
         </ul>
       </div>
+
+      {/* Mobile sticky buy bar */}
+      {!buyVisible && product.stock > 0 && (
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t bg-background/95 px-4 py-2.5 backdrop-blur-lg animate-in slide-in-from-bottom-4 md:bottom-0 lg:hidden">
+          <div className="mx-auto flex max-w-xl items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs text-muted-foreground">{product.name}</p>
+              <p className="font-display text-lg leading-tight font-bold">{formatPrice(price)}</p>
+            </div>
+            <Button className="rounded-full px-6" onClick={() => addToCart(product, { colorIndex, ram, storage }, qty)}>
+              <ShoppingBag /> Add to cart
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
+import { HomeLink } from "@/components/shared/home-link";
 import { RefreshCw, TriangleAlert } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,9 +33,9 @@ export default function Error({ error, reset }) {
           <Button onClick={() => reset()}>
             <RefreshCw /> Try again
           </Button>
-          <Link href="/" className={cn(buttonVariants({ variant: "outline" }))}>
+          <HomeLink className={cn(buttonVariants({ variant: "outline" }))}>
             Go home
-          </Link>
+          </HomeLink>
         </CardFooter>
       </Card>
     </div>

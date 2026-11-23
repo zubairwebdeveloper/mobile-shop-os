@@ -10,5 +10,12 @@ export const setClientTenantId = (id) => {
 };
 export const clientTenantId = () => current;
 
+// Path-based mode mein API/links ka prefix ("/shop/<slug>"), warna "". Cookie par bharosa nahi karte (do tabs mein do shops).
+let base = "";
+export const setClientBase = (b) => {
+  base = typeof b === "string" ? b : "";
+};
+export const apiUrl = (path) => `${base}${path}`;
+
 export const tcol = (name) => collection(getFirebaseDb(), "tenants", current, name);
 export const tdoc = (name, id) => doc(getFirebaseDb(), "tenants", current, name, id);

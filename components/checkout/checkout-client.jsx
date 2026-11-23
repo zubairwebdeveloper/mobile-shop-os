@@ -18,9 +18,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { OrderSummary } from "@/components/cart/order-summary";
-import { ProductImage } from "@/components/product/product-image";
+import { CartThumb } from "@/components/cart/cart-thumb";
 import { EmptyState } from "@/components/shared/empty-state";
-import { useSite } from "@/providers/tenant-provider";
+import { useBase, useSite } from "@/providers/tenant-provider";
+import { withBase } from "@/lib/tenant/path-mode";
 import { PAYMENT_IDS, PAYMENT_METHODS } from "@/lib/payments/methods";
 import { useAuth } from "@/features/auth/auth-provider";
 import { newClientRequestId, placeOrder } from "@/features/orders/place-order";
@@ -58,6 +59,7 @@ function TextField({ control, name, label, description, ...inputProps }) {
 
 export function CheckoutClient() {
   const router = useRouter();
+  const base = useBase();
   const dispatch = useDispatch();
   const { items, coupon, hydrated: storeReady } = useSelector((state) => state.cart);
   const hydrated = useHydrated() && storeReady;
@@ -180,7 +182,7 @@ export function CheckoutClient() {
       setPlaced(false);
       if (e?.code === "UNAUTHENTICATED" || e?.code === "INVALID_TOKEN") {
         toast.error(e.message);
-        router.push("/login?next=/checkout");
+        router.push(`${withBase(base, "/login")}?next=${base}/checkout`);
         return;
       }
       toast.error(e?.message || "We could not place your order. Please try again.");
@@ -210,10 +212,10 @@ export function CheckoutClient() {
           Your cart is saved. Sign in or create an account so we can confirm and track your order.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link href="/login?next=/checkout" className={cn(buttonVariants({ size: "lg" }))}>
+          <Link href={`${withBase(base, "/login")}?next=${base}/checkout`} className={cn(buttonVariants({ size: "lg" }))}>
             Sign in
           </Link>
-          <Link href="/register?next=/checkout" className={cn(buttonVariants({ size: "lg", variant: "outline" }))}>
+          <Link href={`${base}/register?next=${base}/checkout`} className={cn(buttonVariants({ size: "lg", variant: "outline" }))}>
             Create account
           </Link>
         </div>
@@ -429,7 +431,7 @@ export function CheckoutClient() {
           <ul className="max-h-56 space-y-3 overflow-y-auto border-t pt-4" aria-label="Items in your order">
             {items.map((i) => (
               <li key={i.key} className="flex items-center gap-3">
-                <ProductImage shape={i.shape} color={i.colorHex} label={i.name} className="size-14 shrink-0 rounded-lg" />
+                <CartThumb item={i} className="size-14 shrink-0 rounded-lg" />
                 <div className="min-w-0 flex-1 text-xs">
                   <p className="truncate font-semibold">{i.name}</p>
                   <p className="text-muted-foreground">

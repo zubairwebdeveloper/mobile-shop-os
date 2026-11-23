@@ -1,5 +1,7 @@
 "use client";
 
+import { useBase } from "@/providers/tenant-provider";
+import { withBase } from "@/lib/tenant/path-mode";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -15,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { safeRedirect } from "@/lib/utils/redirect";
 
 export function VerifyEmailPanel() {
+  const base = useBase();
   const router = useRouter();
   const next = safeRedirect(useSearchParams().get("next"));
   const { user, loading, configured } = useAuth();
@@ -52,7 +55,7 @@ export function VerifyEmailPanel() {
       ) : loading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : !user ? (
-        <Link href="/login" className={cn(buttonVariants(), "w-full")}>
+        <Link href={withBase(base, "/login")} className={cn(buttonVariants(), "w-full")}>
           Sign in to continue
         </Link>
       ) : (

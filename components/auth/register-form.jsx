@@ -1,5 +1,7 @@
 "use client";
 
+import { useBase } from "@/providers/tenant-provider";
+import { withBase } from "@/lib/tenant/path-mode";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
@@ -20,6 +22,7 @@ import { registerSchema } from "@/lib/validations/auth";
 import { safeRedirect } from "@/lib/utils/redirect";
 
 export function RegisterForm() {
+  const base = useBase();
   const router = useRouter();
   const params = useSearchParams();
   const next = safeRedirect(params.get("next"));
@@ -49,7 +52,7 @@ export function RegisterForm() {
       footer={
         <span>
           Already registered?{" "}
-          <Link href="/login" className="font-semibold text-primary hover:underline">
+          <Link href={withBase(base, "/login")} className="font-semibold text-primary hover:underline">
             Sign in
           </Link>
         </span>

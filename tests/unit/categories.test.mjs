@@ -57,3 +57,33 @@ test("wiring: page, nav, rbac, rules, product form, storefront", () => {
   assert.match(src("src/services/server/categories.js"), /IN_USE/);
   assert.match(src("src/services/server/admin-data.js"), /categoryShape\(data\.category\)/);
 });
+
+import { deriveBrands } from "@/lib/catalog/taxonomy";
+import { adminBrandSchema } from "@/lib/validations/content";
+
+test("deriveBrands: stored info overlay, hidden brands nikal dein, order", () => {
+  const products = [{ brand: "samsung", brandName: "Samsung" }, { brand: "oneplus" }, { brand: "apple", brandName: "Apple" }];
+  const stored = [
+    { slug: "samsung", name: "Samsung Galaxy", tagline: "Galaxy", logo: "https://x.pk/s.png", order: 2 },
+    { slug: "apple", name: "Apple", active: false },
+    { slug: "unused", name: "Unused" },
+  ];
+  const out = deriveBrands(products, stored);
+  assert.deepEqual(out.map((b) => b.slug), ["oneplus", "samsung"]);
+  assert.equal(out.find((b) => b.slug === "samsung").name, "Samsung Galaxy");
+  assert.equal(out.find((b) => b.slug === "oneplus").name, "Oneplus");
+  assert.equal(deriveBrands(products).length, 3);
+});
+
+test("brand schema", () => {
+  assert.equal(adminBrandSchema.safeParse({ name: "A" }).success, false);
+  assert.equal(adminBrandSchema.safeParse({ name: "Tecno", logo: "http://x" }).success, false);
+  assert.equal(adminBrandSchema.safeParse({ name: "Tecno", logo: "https://x.pk/l.png", order: 1 }).success, true);
+  assert.equal(adminBrandSchema.safeParse({ name: "Tecno", order: 1 }).success, true);
+  assert.match(readFileSync(new URL("../../src/lib/auth/rbac.js", import.meta.url), "utf8"), /"\/admin\/brands": "content\.manage"/);
+});
+
+test("deriveBrands/deriveCategories: products undefined ho to crash nahi (purane BrandStrip ke saath bhi)", () => {
+  assert.deepEqual(deriveBrands(undefined), []);
+  assert.deepEqual(deriveCategories(undefined, null), []);
+});

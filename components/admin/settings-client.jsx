@@ -1,5 +1,6 @@
 "use client";
 
+import { apiUrl } from "@/services/firebase/tenant-path";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
@@ -52,7 +53,7 @@ export function SettingsClient({ site, plan, usage, payments, installments, appe
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const res = await fetch(apiUrl("/api/admin/upload"), { method: "POST", body: fd });
       const json = await res.json().catch(() => ({}));
       if (!json.ok) return toast.error(json.error ?? "Upload failed.");
       setValue("logo", json.url, { shouldDirty: true });

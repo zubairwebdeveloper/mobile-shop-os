@@ -1,5 +1,6 @@
 "use client";
 
+import { apiUrl } from "@/services/firebase/tenant-path";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useDispatch, useSelector } from "react-redux";
@@ -27,7 +28,7 @@ export function CouponForm({ subtotal, issue }) {
   async function onSubmit({ code }) {
     let result;
     try {
-      const res = await fetch("/api/coupon", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, subtotal }) });
+      const res = await fetch(apiUrl("/api/coupon"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, subtotal }) });
       result = await res.json();
     } catch {
       result = { ok: false, error: "Could not check the coupon. Try again." };

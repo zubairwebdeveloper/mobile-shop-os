@@ -27,7 +27,7 @@ export function CreateShopDialog({ rootDomain }) {
   async function onSubmit(values) {
     const res = await createShopAction(values);
     if (!res.ok) return toast.error(res.error);
-    toast.success(`Shop created: ${res.data.host}`);
+    toast.success(`Shop created: /shop/${res.data.tenantId}`);
     reset();
     setOpen(false);
     router.refresh();
@@ -70,7 +70,7 @@ export function CreateShopDialog({ rootDomain }) {
           <form onSubmit={handleSubmit(onSubmit)} noValidate>
             <FieldGroup>
               {text("shopName", "Shop name", { placeholder: "Ali Mobiles" })}
-              {text("slug", "Address", { placeholder: "ali-mobiles" }, `Shop opens at <address>.${rootDomain || "your-domain"}`)}
+              {text("slug", "Address", { placeholder: "ali-mobiles" }, "Store link: /shop/<address>")}
               {text("ownerName", "Owner name")}
               {text("ownerEmail", "Owner email", { type: "email", autoComplete: "off" })}
               {text("password", "Owner password", { password: true }, "At least 12 characters.")}

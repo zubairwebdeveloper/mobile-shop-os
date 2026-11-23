@@ -128,7 +128,7 @@ export function PlatformClient({ admin, totals, shops, rootDomain }) {
                 <TableRow key={s.id}>
                   <TableCell>
                     <p className="font-semibold">{s.name}</p>
-                    <p className="text-muted-foreground text-xs">{s.slug}.{rootDomain} - {s.ownerEmail || "no owner email"}</p>
+                    <p className="text-muted-foreground text-xs">/shop/{s.slug} - {s.ownerEmail || "no owner email"}</p>
                   </TableCell>
                   <TableCell><Badge variant={TONE[s.status] ?? "secondary"}>{s.status === "suspended" ? "disabled" : s.status}</Badge></TableCell>
                   <TableCell>
