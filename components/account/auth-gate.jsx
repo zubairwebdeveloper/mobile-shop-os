@@ -15,13 +15,22 @@ export function AuthGate({ children }) {
   const pathname = usePathname();
   const { user, loading, configured } = useAuth();
 
-  if (!hydrated || (configured && loading)) return <Skeleton className="h-72" />;
+  if (!hydrated || (configured && loading)) {
+    return (
+      <div role="status" aria-busy="true">
+        <span className="sr-only">Loading your account...</span>
+        <Skeleton className="h-72" />
+      </div>
+    );
+  }
 
   if (!configured || !user) {
+    // pathname null ho to "next=null" nahi, account ke home par wapas bhejo.
+    const next = encodeURIComponent(pathname || "/account");
     return (
       <div className="grid place-items-center rounded-3xl border border-dashed px-6 py-16 text-center">
         <span className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
-          <Lock className="size-7" />
+          <Lock className="size-7" aria-hidden="true" />
         </span>
         <h2 className="mt-5 text-xl font-extrabold">Sign in to continue</h2>
         <p className="mt-2 max-w-sm text-sm text-muted-foreground">
@@ -30,7 +39,10 @@ export function AuthGate({ children }) {
             : "Accounts are not available yet because Firebase is not configured."}
         </p>
         {configured && (
-          <Link href={`/login?next=${encodeURIComponent(pathname)}`} className={cn(buttonVariants({ size: "lg" }), "mt-6")}>
+          <Link
+            href={`/login?next=${next}`}
+            className={cn(buttonVariants({ size: "lg" }), "mt-6")}
+          >
             Sign in
           </Link>
         )}

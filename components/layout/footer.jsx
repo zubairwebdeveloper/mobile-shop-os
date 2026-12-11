@@ -13,16 +13,19 @@ import { FaWhatsapp } from "react-icons/fa";
 import { FOOTER_NAV } from "@/lib/constants/navigation";
 import { enabledMethods, paymentLabel } from "@/lib/payments/methods";
 import { useCategories } from "@/providers/catalog-provider";
-import { useSite } from "@/providers/tenant-provider";
+import { useBase, useSite } from "@/providers/tenant-provider";
+import { withBase } from "@/lib/tenant/path-mode";
 import { Logo } from "@/components/shared/logo";
 import { cn } from "@/lib/utils";
 
 // Link: neeche animated underline (left se right) + tir jo hover par saamne aata hai. Reduced motion mein transform band.
 function FooterLink({ href, children, external = false, className }) {
+  const base = useBase();
   const Comp = external ? "a" : Link;
+  // Andar ke links /shop/<slug> ke andar rehte hain (bina cookie ke bhi /about wagera 404 na dein).
   const props = external
     ? { href, target: "_blank", rel: "noreferrer" }
-    : { href };
+    : { href: withBase(base, href) };
   return (
     <Comp
       {...props}
@@ -47,10 +50,11 @@ function FooterLink({ href, children, external = false, className }) {
 }
 
 function CtaButton({ href, children, primary = false, external = true }) {
+  const base = useBase();
   const Comp = external ? "a" : Link;
   const props = external
     ? { href, target: "_blank", rel: "noreferrer" }
-    : { href };
+    : { href: withBase(base, href) };
   return (
     <Comp
       {...props}

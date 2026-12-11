@@ -64,4 +64,17 @@ test("card/nav/footer: micro-interactions aur asli data", () => {
   assert.match(src("src/components/layout/navbar.jsx"), /scale-x-0/);
   assert.match(src("src/components/layout/store-shell.jsx"), /<ScrollProgress/);
   assert.match(src("src/components/layout/footer.jsx"), /enabledMethods/);
+  assert.match(src("src/components/layout/footer.jsx"), /group-hover\/fl:scale-x-100/);
+});
+
+test("more animations/features wiring", () => {
+  assert.match(src("src/app/(store)/page.jsx"), /<StatsStrip/);
+  assert.match(src("src/components/home/stats-strip.jsx"), /CountUp/);
+  assert.match(src("src/components/home/brand-strip.jsx"), /marquee_40s/);
+  assert.match(src("src/app/globals.css"), /@keyframes marquee/);
+  assert.match(src("src/components/home/hero.jsx"), /<Magnetic>/);
+  assert.match(src("src/components/product/product-card.jsx"), /<QuickView/);
+  assert.match(src("src/components/cart/order-summary.jsx"), /role="progressbar"/);
+  assert.match(src("src/app/(store)/template.jsx"), /fade-in-0/);
+  assert.match(src("src/components/animations/count-up.jsx"), /useReducedMotion/);
 });

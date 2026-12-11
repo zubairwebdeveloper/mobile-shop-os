@@ -1,15 +1,13 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, Clock, CreditCard, Truck } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Clock, CreditCard, Truck } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { BarsChart, GrowBar } from "@/components/admin/chart-motion";
 import { formatPrice } from "@/lib/utils/format";
 
 const short = (n) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
-const label = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
-// Server component: SVG bar chart (koi chart library nahi). Har bar ka text alternative neeche table-jaisi list mein.
+// Server components: data yahan, animation chart-motion.jsx (client) mein. Sirf plain data client ko jata hai.
 export function SalesChart({ d }) {
-  const H = 140;
-  const W = 100 / d.daily.length;
   const up = d.change >= 0;
   return (
     <Card className="lg:col-span-2">
@@ -21,27 +19,11 @@ export function SalesChart({ d }) {
             {up ? <ArrowUpRight className="size-4" /> : <ArrowDownRight className="size-4" />} {Math.abs(d.change)}%
           </span>
           vs previous week
+          <span className="ml-auto text-xs">Peak day {short(d.maxRevenue)}</span>
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <svg viewBox={`0 0 100 ${H / 4}`} preserveAspectRatio="none" role="img" aria-label={`Daily revenue for the last ${d.daily.length} days`} className="h-40 w-full">
-          {[0.25, 0.5, 0.75].map((g) => (
-            <line key={g} x1="0" x2="100" y1={(H / 4) * g} y2={(H / 4) * g} stroke="currentColor" strokeOpacity="0.08" strokeWidth="0.3" vectorEffect="non-scaling-stroke" />
-          ))}
-          {d.daily.map((x, i) => {
-            const h = (x.revenue / d.maxRevenue) * (H / 4 - 2);
-            return (
-              <rect key={x.date} x={i * W + W * 0.18} y={H / 4 - h} width={W * 0.64} height={Math.max(h, x.revenue > 0 ? 0.6 : 0.3)} rx="0.8" className={x.revenue > 0 ? "fill-primary" : "fill-muted"}>
-                <title>{`${label(x.date)}: ${formatPrice(x.revenue)} (${x.orders} orders)`}</title>
-              </rect>
-            );
-          })}
-        </svg>
-        <div className="mt-1 flex justify-between text-[11px] text-muted-foreground" aria-hidden="true">
-          <span>{label(d.daily[0].date)}</span>
-          <span>peak {short(d.maxRevenue)}</span>
-          <span>{label(d.daily.at(-1).date)}</span>
-        </div>
+        <BarsChart daily={d.daily.map((x) => ({ date: x.date, revenue: x.revenue, orders: x.orders }))} maxRevenue={d.maxRevenue} />
       </CardContent>
     </Card>
   );
@@ -62,10 +44,18 @@ export function ActionsCard({ d }) {
         <ul className="divide-y text-sm">
           {items.map(({ icon: Icon, label: l, n, href }) => (
             <li key={l}>
-              <Link href={href} className="flex items-center gap-3 py-3 hover:text-primary">
-                <span className={"grid size-9 place-items-center rounded-lg " + (n > 0 ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}><Icon className="size-4" /></span>
-                <span className="flex-1">{l}</span>
+              <Link href={href} className="group/a flex items-center gap-3 py-3 transition-colors hover:text-primary">
+                <span className={"grid size-9 place-items-center rounded-lg transition-transform duration-300 group-hover/a:scale-110 group-hover/a:-rotate-6 " + (n > 0 ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>
+                  <Icon className="size-4" />
+                </span>
+                <span className="relative flex-1">
+                  <span className="relative">
+                    {l}
+                    <span aria-hidden="true" className="absolute -bottom-0.5 left-0 h-px w-full origin-left scale-x-0 bg-current transition-transform duration-300 group-hover/a:scale-x-100" />
+                  </span>
+                </span>
                 <span className="font-heading text-lg font-extrabold">{n}</span>
+                <ArrowRight aria-hidden="true" className="size-4 -translate-x-1 opacity-0 transition-all duration-200 group-hover/a:translate-x-0 group-hover/a:opacity-100" />
               </Link>
             </li>
           ))}
@@ -90,14 +80,15 @@ export function TopProducts({ d }) {
         ) : (
           <ol className="space-y-3 text-sm">
             {d.top.map((p, i) => (
-              <li key={p.name + i}>
+              <li key={p.name + i} className="group/t rounded-lg p-1.5 transition-colors hover:bg-muted/60">
                 <div className="flex justify-between gap-3">
-                  <span className="font-semibold">{p.name}</span>
+                  <span className="font-semibold">
+                    <span className="mr-2 text-muted-foreground">{i + 1}.</span>
+                    {p.name}
+                  </span>
                   <span className="text-muted-foreground">{p.qty} sold</span>
                 </div>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${(p.qty / max) * 100}%` }} />
-                </div>
+                <GrowBar pct={(p.qty / max) * 100} />
               </li>
             ))}
           </ol>

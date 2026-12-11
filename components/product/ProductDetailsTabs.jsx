@@ -1,17 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { motion, useInView, useReducedMotion } from "framer-motion";
+import { useRef } from "react";
 
 import {
   BadgeCheck,
+  Check,
+  ChevronDown,
   ClipboardList,
+  Copy,
   Info,
+  MessageSquare,
   PackageOpen,
+  Search,
   ShieldCheck,
   Star,
-  MessageSquare,
-  ChevronDown,
+  X,
 } from "lucide-react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -19,12 +25,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { RatingStars } from "@/components/product/rating-stars";
+import { useBase } from "@/providers/tenant-provider";
+import { withBase } from "@/lib/tenant/path-mode";
 import { formatDate } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 
 const PAGE = 5;
 
 const PANEL = "w-full animate-in fade-in-0 slide-in-from-bottom-2 duration-300";
+
+function typing(e) {
+  const t = e.target;
+  return t?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName);
+}
 
 function Empty({ icon: Icon, title, text, children }) {
   return (
@@ -63,69 +76,92 @@ function SectionHeading({ icon: Icon, title, description }) {
 }
 
 /* =========================================================
-   RATING BREAKDOWN
+   RATING BREAKDOWN (bars click karke filter karti hain)
 ========================================================= */
 
-function RatingBreakdown({ reviews, average }) {
-  const distribution = [5, 4, 3, 2, 1].map((star) => ({
-    star,
-    count: reviews.filter(
-      (review) => Math.round(Number(review.rating)) === star,
-    ).length,
+function RatingBreakdown({ reviews, average, star, onStar }) {
+  const reduce = useReducedMotion();
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: "-40px" });
+
+  const distribution = [5, 4, 3, 2, 1].map((s) => ({
+    star: s,
+    count: reviews.filter((review) => Math.round(Number(review.rating)) === s)
+      .length,
   }));
 
   return (
     <Card className="overflow-hidden py-0">
       <CardContent className="grid gap-5 p-4 sm:grid-cols-[180px_1fr] sm:items-center sm:p-6">
-        <div className="flex flex-col items-center justify-center rounded-2xl bg-muted/40 p-5 text-center">
-          <p className="font-heading text-5xl font-extrabold tabular-nums tracking-tight">
+        <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-2xl bg-muted/40 p-5 text-center">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -right-6 -top-6 size-24 rounded-full bg-amber-400/15 blur-2xl"
+          />
+          <p className="relative font-heading text-5xl font-extrabold tabular-nums tracking-tight">
             {average.toFixed(1)}
           </p>
 
           <RatingStars
             rating={average}
-            className="mt-2 justify-center"
+            className="relative mt-2 justify-center"
             size="size-4"
           />
 
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="relative mt-2 text-xs text-muted-foreground">
             {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
           </p>
         </div>
 
-        <div className="space-y-2.5" aria-label="Rating breakdown">
-          {distribution.map(({ star, count }) => {
+        <ul ref={ref} className="space-y-1" aria-label="Rating breakdown">
+          {distribution.map(({ star: s, count }, i) => {
             const percentage = (count / reviews.length) * 100;
+            const on = star === s;
 
             return (
-              <div
-                key={star}
-                className="grid grid-cols-[42px_minmax(0,1fr)_28px] items-center gap-2.5"
-              >
-                <span className="text-xs font-medium text-muted-foreground">
-                  {star} star
-                </span>
-
-                <div
-                  className="h-2.5 overflow-hidden rounded-full bg-muted"
-                  role="progressbar"
-                  aria-valuenow={percentage}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
+              <li key={s}>
+                <button
+                  type="button"
+                  disabled={!count}
+                  aria-pressed={on}
+                  onClick={() => onStar(on ? 0 : s)}
+                  className={cn(
+                    "grid w-full grid-cols-[42px_minmax(0,1fr)_28px] items-center gap-2.5 rounded-lg px-1.5 py-1 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40",
+                    on ? "bg-primary/10" : "enabled:hover:bg-muted/60",
+                  )}
                 >
-                  <div
-                    className="h-full rounded-full bg-amber-400 transition-all duration-500"
-                    style={{ width: `${percentage}%` }}
-                  />
-                </div>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {s} star
+                  </span>
 
-                <span className="text-right text-xs tabular-nums text-muted-foreground">
-                  {count}
-                </span>
-              </div>
+                  <span
+                    className="h-2.5 overflow-hidden rounded-full bg-muted"
+                    role="progressbar"
+                    aria-valuenow={Math.round(percentage)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <motion.span
+                      className="block h-full origin-left rounded-full bg-amber-400"
+                      style={{ width: `${percentage}%` }}
+                      initial={reduce ? false : { scaleX: 0 }}
+                      animate={inView || reduce ? { scaleX: 1 } : { scaleX: 0 }}
+                      transition={{
+                        duration: 0.6,
+                        delay: i * 0.07,
+                        ease: "easeOut",
+                      }}
+                    />
+                  </span>
+
+                  <span className="text-right text-xs tabular-nums text-muted-foreground">
+                    {count}
+                  </span>
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </CardContent>
     </Card>
   );
@@ -136,7 +172,17 @@ function RatingBreakdown({ reviews, average }) {
 ========================================================= */
 
 function ReviewsPanel({ reviews = [] }) {
+  const base = useBase();
   const [shown, setShown] = useState(PAGE);
+  const [star, setStar] = useState(0);
+
+  const filtered = useMemo(
+    () =>
+      star
+        ? reviews.filter((r) => Math.round(Number(r.rating)) === star)
+        : reviews,
+    [reviews, star],
+  );
 
   if (!reviews.length) {
     return (
@@ -148,7 +194,7 @@ function ReviewsPanel({ reviews = [] }) {
             text="Be the first to share your experience with this product."
           >
             <Link
-              href="/account/reviews"
+              href={withBase(base, "/account/reviews")}
               className={cn(
                 buttonVariants({ variant: "outline" }),
                 "mt-5 rounded-xl",
@@ -166,37 +212,69 @@ function ReviewsPanel({ reviews = [] }) {
     reviews.reduce((total, review) => total + Number(review.rating || 0), 0) /
     reviews.length;
 
+  const pick = (s) => {
+    setStar(s);
+    setShown(PAGE);
+  };
+
   return (
     <div className="flex w-full flex-col gap-5">
       {/* Rating overview */}
-      <RatingBreakdown reviews={reviews} average={average} />
+      <RatingBreakdown
+        reviews={reviews}
+        average={average}
+        star={star}
+        onStar={pick}
+      />
 
       {/* Heading */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-bold tracking-tight">Customer reviews</h3>
 
-          <p className="mt-1 text-sm text-muted-foreground">
-            Honest feedback from verified purchases
+          <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">
+            {star
+              ? `${filtered.length} of ${reviews.length} reviews with ${star} star`
+              : "Honest feedback from verified purchases"}
           </p>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">
-          <BadgeCheck className="size-4" />
-          Verified reviews
-        </span>
+        <div className="flex items-center gap-2">
+          {star ? (
+            <button
+              type="button"
+              onClick={() => pick(0)}
+              className="inline-flex items-center gap-1 rounded-full border bg-primary/10 px-3 py-1.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {star} star only <X className="size-3" />
+              <span className="sr-only">Clear filter</span>
+            </button>
+          ) : null}
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">
+            <BadgeCheck className="size-4" />
+            Verified reviews
+          </span>
+        </div>
       </div>
 
       {/* Review cards */}
       <div className="flex w-full flex-col gap-3">
-        {reviews.slice(0, shown).map((review, index) => (
+        {filtered.slice(0, shown).map((review, index) => (
           <Card
             key={review.id || index}
-            className="w-full py-0 transition-colors hover:bg-muted/20"
+            style={{ animationDelay: `${Math.min(index, 5) * 50}ms` }}
+            className="group relative w-full overflow-hidden py-0 transition-all animate-in fade-in-0 slide-in-from-bottom-2 duration-300 fill-mode-both hover:bg-muted/20 motion-safe:hover:-translate-y-0.5 hover:shadow-md"
           >
+            <span
+              aria-hidden
+              className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-amber-400 transition-transform duration-300 group-hover:scale-x-100"
+            />
             <CardContent className="space-y-3 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <RatingStars rating={review.rating} size="size-4" />
+                <RatingStars
+                  rating={Number(review.rating) || 0}
+                  size="size-4"
+                />
 
                 <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
                   <BadgeCheck className="size-3.5" />
@@ -217,7 +295,16 @@ function ReviewsPanel({ reviews = [] }) {
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-                <span className="text-xs font-semibold">
+                <span className="flex items-center gap-2 text-xs font-semibold">
+                  <span
+                    aria-hidden
+                    className="grid size-6 place-items-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary"
+                  >
+                    {String(review.authorName || "Customer")
+                      .trim()
+                      .charAt(0)
+                      .toUpperCase()}
+                  </span>
                   {review.authorName || "Customer"}
                 </span>
 
@@ -233,16 +320,16 @@ function ReviewsPanel({ reviews = [] }) {
       </div>
 
       {/* Load more */}
-      {shown < reviews.length && (
+      {shown < filtered.length && (
         <div className="flex w-full justify-center pt-2">
           <Button
             type="button"
             variant="outline"
-            className="w-full gap-2 sm:w-auto"
+            className="group/more w-full gap-2 sm:w-auto"
             onClick={() => setShown((current) => current + PAGE)}
           >
-            <ChevronDown className="size-4" />
-            Show more reviews ({reviews.length - shown} remaining)
+            <ChevronDown className="size-4 transition-transform group-hover/more:translate-y-0.5" />
+            Show more reviews ({filtered.length - shown} remaining)
           </Button>
         </div>
       )}
@@ -251,10 +338,56 @@ function ReviewsPanel({ reviews = [] }) {
 }
 
 /* =========================================================
-   SPECIFICATIONS
+   SPECIFICATIONS (search + copy)
 ========================================================= */
 
+function SpecRow({ k, value, index }) {
+  const [copied, setCopied] = useState(false);
+  const text = String(value ?? "—");
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1400);
+    } catch {
+      /* clipboard block ho to chup chaap */
+    }
+  }
+
+  return (
+    <div
+      className={cn(
+        "group grid w-full gap-1.5 px-4 py-4 transition-colors hover:bg-primary/5 sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-6 sm:px-6",
+        index % 2 === 1 && "bg-muted/20",
+      )}
+    >
+      <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:text-sm sm:normal-case sm:tracking-normal">
+        {k}
+      </dt>
+
+      <dd className="flex min-w-0 items-start justify-between gap-2 text-sm font-medium leading-6">
+        <span className="min-w-0 break-words">{text}</span>
+        <button
+          type="button"
+          onClick={copy}
+          aria-label={`Copy ${k}`}
+          className="shrink-0 rounded-md p-1 text-muted-foreground opacity-0 outline-none transition-opacity hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100"
+        >
+          {copied ? (
+            <Check className="size-4 text-emerald-500" />
+          ) : (
+            <Copy className="size-4" />
+          )}
+        </button>
+      </dd>
+    </div>
+  );
+}
+
 function SpecsPanel({ specs }) {
+  const [q, setQ] = useState("");
+
   if (!specs.length) {
     return (
       <Card className="w-full py-0">
@@ -269,38 +402,52 @@ function SpecsPanel({ specs }) {
     );
   }
 
+  const needle = q.trim().toLowerCase();
+  const rows = needle
+    ? specs.filter(([k, v]) => `${k} ${v ?? ""}`.toLowerCase().includes(needle))
+    : specs;
+
   return (
     <Card className="w-full overflow-hidden py-0">
       <CardContent className="p-0">
         {/* Header */}
-        <div className="border-b bg-muted/30 px-4 py-4 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 px-4 py-4 sm:px-6">
           <SectionHeading
             icon={ClipboardList}
             title="Technical specifications"
-            description={`${specs.length} product details`}
+            description={`${rows.length}${needle ? ` of ${specs.length}` : ""} product details`}
           />
+
+          {specs.length > 6 && (
+            <label className="relative block w-full sm:w-56">
+              <span className="sr-only">Search specifications</span>
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <input
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search specs"
+                className="h-9 w-full rounded-lg border bg-background pl-8 pr-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </label>
+          )}
         </div>
 
         {/* Specifications list */}
-        <dl className="w-full divide-y">
-          {specs.map(([key, value], index) => (
-            <div
-              key={key}
-              className={cn(
-                "grid w-full gap-1.5 px-4 py-4 sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-6 sm:px-6",
-                index % 2 === 1 && "bg-muted/20",
-              )}
-            >
-              <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:text-sm sm:normal-case sm:tracking-normal">
-                {key}
-              </dt>
-
-              <dd className="min-w-0 break-words text-sm font-medium leading-6">
-                {String(value ?? "—")}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        {rows.length ? (
+          <dl className="w-full divide-y">
+            {rows.map(([key, value], index) => (
+              <SpecRow key={key} k={key} value={value} index={index} />
+            ))}
+          </dl>
+        ) : (
+          <p className="px-6 py-10 text-center text-sm text-muted-foreground">
+            No spec matches “{q}”.
+          </p>
+        )}
       </CardContent>
     </Card>
   );
@@ -352,9 +499,10 @@ function AboutPanel({ product, description }) {
               {highlights.map((highlight, index) => (
                 <li
                   key={`${highlight}-${index}`}
-                  className="flex items-start gap-3 rounded-xl border bg-muted/20 p-3 text-sm leading-6"
+                  style={{ animationDelay: `${Math.min(index, 7) * 45}ms` }}
+                  className="group/h flex items-start gap-3 rounded-xl border bg-muted/20 p-3 text-sm leading-6 transition-all animate-in fade-in-0 slide-in-from-bottom-2 duration-300 fill-mode-both hover:border-primary/40 hover:bg-primary/5 motion-safe:hover:-translate-y-0.5"
                 >
-                  <BadgeCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+                  <BadgeCheck className="mt-0.5 size-4 shrink-0 text-primary transition-transform group-hover/h:scale-110" />
                   <span className="break-words">{highlight}</span>
                 </li>
               ))}
@@ -390,6 +538,8 @@ function AboutPanel({ product, description }) {
 ========================================================= */
 
 export function ProductDetailsTabs({ product, reviews = [] }) {
+  const reduce = useReducedMotion();
+
   const specs =
     product.specs &&
     typeof product.specs === "object" &&
@@ -405,21 +555,32 @@ export function ProductDetailsTabs({ product, reviews = [] }) {
       label: "Specifications",
       short: "Specs",
       icon: ClipboardList,
+      key: "s",
     },
-    {
-      value: "about",
-      label: "About",
-      short: "About",
-      icon: Info,
-    },
+    { value: "about", label: "About", short: "About", icon: Info, key: "a" },
     {
       value: "reviews",
       label: "Reviews",
       short: "Reviews",
       count: reviews.length,
       icon: Star,
+      key: "r",
     },
   ];
+
+  const [tab, setTab] = useState(specs.length > 0 ? "specs" : "about");
+
+  // Shortcuts: S specs, A about, R reviews (typing ke waqt band).
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
+      const hit = tabs.find((t) => t.key === e.key.toLowerCase());
+      if (hit) setTab(hit.value);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <section
@@ -429,17 +590,30 @@ export function ProductDetailsTabs({ product, reviews = [] }) {
     >
       {/* IMPORTANT: FLEX-COL FOR VERTICAL LAYOUT */}
       <Tabs
-        defaultValue={specs.length > 0 ? "specs" : "about"}
+        value={tab}
+        onValueChange={setTab}
         className="flex w-full flex-col items-stretch gap-0"
       >
         {/* ================= TOP TABS ================= */}
         <TabsList className="flex h-auto w-full items-center justify-start gap-1 overflow-x-auto rounded-2xl border bg-card p-1.5 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-fit">
-          {tabs.map(({ value, label, short, count, icon: Icon }) => (
+          {tabs.map(({ value, label, short, count, icon: Icon, key }) => (
             <TabsTrigger
               key={value}
               value={value}
-              className="group flex min-h-11 flex-1 shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:flex-none sm:px-5 sm:text-sm"
+              className="group relative flex min-h-11 flex-1 shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:flex-none sm:px-5 sm:text-sm"
             >
+              {tab === value && (
+                <motion.span
+                  layoutId="details-pill"
+                  aria-hidden
+                  className="absolute inset-x-2 -bottom-0.5 h-0.5 rounded-full bg-primary"
+                  transition={
+                    reduce
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 420, damping: 34 }
+                  }
+                />
+              )}
               <Icon className="size-4 shrink-0" />
 
               <span className="whitespace-nowrap sm:hidden">{short}</span>
@@ -452,6 +626,10 @@ export function ProductDetailsTabs({ product, reviews = [] }) {
                   {count}
                 </span>
               )}
+
+              <kbd className="hidden rounded border bg-background/60 px-1 text-[10px] uppercase text-muted-foreground lg:inline">
+                {key}
+              </kbd>
             </TabsTrigger>
           ))}
         </TabsList>

@@ -1,24 +1,34 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
-// Client-side search: rows ko `text(row)` ke against filter karta hai.
-export function useListFilter(rows, text) {
+export function useListFilter(items, textOf, placeholder = "Search...") {
   const [q, setQ] = useState("");
+
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return needle ? rows.filter((r) => text(r).toLowerCase().includes(needle)) : rows;
-  }, [rows, q, text]);
+    if (!needle) return items;
+    return items.filter((i) => textOf(i).toLowerCase().includes(needle));
+  }, [items, q, textOf]);
+
   const input = (
-    <Input
-      type="search"
-      value={q}
-      onChange={(e) => setQ(e.target.value)}
-      placeholder="Search..."
-      aria-label="Search list"
-      className="max-w-xs"
-    />
+    <div className="relative">
+      <Search
+        aria-hidden="true"
+        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+      />
+      <Input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        className="pl-9"
+      />
+    </div>
   );
-  return { filtered, input };
+
+  return { filtered, input, query: q };
 }

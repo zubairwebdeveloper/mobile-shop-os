@@ -6,5 +6,6 @@ import { withBase } from "@/lib/tenant/path-mode";
 
 // Shop ka home (path-based mode mein /shop/<slug>, warna "/"). `path` do to us shop ka path (e.g. "/login").
 export function HomeLink({ path = "/", ...props }) {
-  return <Link href={withBase(useBase(), path)} {...props} />;
+  const base = useBase();
+  return <Link href={withBase(base, path)} {...props} />;
 }
