@@ -16,23 +16,44 @@ async function Content({ params }) {
   return <ShopDetailClient detail={detail} rootDomain={PLATFORM_ROOT_DOMAIN} />;
 }
 
-// Data aane tak shop page ki shakal ka shimmer skeleton (blank "Loading..." nahi).
+// Stagger ke saath ek ke baad ek shimmer: shop page ki asli shakal (back link, naam + badge,
+// 4 stats, do bade cards). Blank "Loading..." nahi.
+const d = (i) => ({ animationDelay: `${i * 90}ms` });
+
 function ShopSkeleton() {
   return (
     <main
       className="mx-auto max-w-4xl space-y-6 px-4 py-8"
       role="status"
+      aria-busy="true"
       aria-label="Loading shop"
     >
-      <Skeleton className="h-4 w-24" />
-      <Skeleton className="h-8 w-64" />
+      <span className="sr-only">Loading shop details</span>
+      <Skeleton className="h-4 w-24" style={d(0)} />
+      <div className="flex flex-wrap items-center gap-3">
+        <Skeleton className="size-12 rounded-2xl" style={d(1)} />
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-64" style={d(1)} />
+          <Skeleton className="h-3 w-40" style={d(2)} />
+        </div>
+        <Skeleton className="ml-auto h-6 w-16 rounded-full" style={d(2)} />
+      </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-24 rounded-xl" />
+          <Skeleton key={i} className="h-24 rounded-xl" style={d(i + 3)} />
         ))}
       </div>
-      <Skeleton className="h-64 rounded-xl" />
-      <Skeleton className="h-48 rounded-xl" />
+      <div className="flex gap-2">
+        {[0, 1, 2].map((i) => (
+          <Skeleton
+            key={i}
+            className="h-9 w-24 rounded-full"
+            style={d(i + 7)}
+          />
+        ))}
+      </div>
+      <Skeleton className="h-64 rounded-xl" style={d(10)} />
+      <Skeleton className="h-48 rounded-xl" style={d(11)} />
     </main>
   );
 }
